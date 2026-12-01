@@ -17,6 +17,8 @@ nginx -t
 exec 9>/run/lock/gym-install.lock
 flock -n 9 || fail "Another installation is running."
 [[ ! -e "$base" ]] || fail "$base exists. No overwrite or automatic reset."
+[[ -z "$(docker ps -aq --filter label=com.docker.compose.project=gym)" && -z "$(docker volume ls -q --filter label=com.docker.compose.project=gym)" && -z "$(docker network ls -q --filter label=com.docker.compose.project=gym)" ]] || fail "An existing Gym Docker project was found; do not overwrite."
+[[ ! -e /etc/systemd/system/gym-backup.service && ! -e /etc/systemd/system/gym-backup.timer ]] || fail "Existing Gym backup units found."
 [[ -z "$(ss -H -ltn 'sport = :9310')" ]] || fail "TCP 9310 already occupied."
 nginx_dump=$(nginx -T 2>/dev/null)
 if grep -Eq 'server_name[[:space:]]+.*gym\.shayran\.ir([[:space:];]|$)' <<<"$nginx_dump"; then fail "Existing gym virtual host; review it first."; fi
@@ -41,7 +43,7 @@ read -rs -p 'Repeat password: ' confirmation; echo
 unset confirmation
 install -d -m 0755 "$base"
 install -d -m 0700 "$state" "$base/backups"
-git clone --single-branch --branch main "$url" "$repo"
+(umask 022; git clone --single-branch --branch main "$url" "$repo")
 [[ "$(git -C "$repo" rev-parse HEAD)" == "$sha" ]] || fail "main changed during clone."
 # Nginx must traverse only the public tree; secrets remain inaccessible.
 chmod 0755 "$repo"
@@ -67,7 +69,7 @@ cleanup(){
 }
 trap cleanup EXIT
 echo '=== Build isolated PHP runtime ==='
-compose build php
+docker build -t gym-php:local "$repo/deploy/vps"
 docker pull mysql:8.0
 docker pull node:22-bookworm-slim
 echo '=== Disposable QA (never uses production DB) ==='
@@ -146,6 +148,7 @@ unset dbpass rootpass appkey vaultkey
 compose up -d --wait db
 runtime(){ docker run --rm --network gym_default -v "$repo:/app" -v "$state/storage:/app/laravel_core/storage" -v "$state/cache:/app/laravel_core/bootstrap/cache" "$@"; }
 runtime -e COMPOSER_ALLOW_SUPERUSER=1 gym-php:local composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
+chown -R 33:33 "$state/cache"
 runtime gym-php:local composer check-platform-reqs --no-dev
 # Grant installer temporary write access to the core directory for its atomic .env update.
 chgrp 33 "$repo/laravel_core"; chmod 0775 "$repo/laravel_core"
