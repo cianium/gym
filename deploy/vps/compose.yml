@@ -1,0 +1,40 @@
+name: gym
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    env_file: /srv/gym/state/mysql.env
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  php:
+    image: gym-php:local
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9310:9000"
+    volumes:
+      - /srv/gym/repo:/app:ro
+      - /srv/gym/state/storage:/app/laravel_core/storage
+      - /srv/gym/state/cache:/app/laravel_core/bootstrap/cache
+  scheduler:
+    image: gym-php:local
+    restart: unless-stopped
+    user: "33:33"
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - /srv/gym/repo:/app:ro
+      - /srv/gym/state/storage:/app/laravel_core/storage
+      - /srv/gym/state/cache:/app/laravel_core/bootstrap/cache
+volumes:
+  mysql:
