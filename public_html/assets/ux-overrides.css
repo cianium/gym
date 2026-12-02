@@ -265,3 +265,35 @@ video {
   [data-testid="seo-management-section"] button { white-space: normal; }
   [data-testid="admin-layout"] h1, [data-testid="admin-layout"] h2, [data-testid="admin-layout"] h3 { overflow-wrap: anywhere; }
 }
+
+/* Admin workflow and security feedback. */
+.gym-coach-nav {
+  width: min(100%, 80rem); margin-inline: auto; padding: 1rem;
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap: .5rem;
+}
+.gym-coach-nav a {
+  display: flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: .65rem; border: 1px solid #665537; border-radius: .75rem;
+  color: #f5f2ec; background: #1d1d1d; font-size: .875rem; font-weight: 600;
+}
+.gym-admin-error {
+  position: sticky; top: 4rem; z-index: 45;
+  max-width: 76rem; margin: .75rem auto; padding: .75rem 1rem;
+  display: flex; justify-content: space-between; align-items: center; gap: .75rem;
+  background: #381b20; border: 1px solid #b86767; color: #ffe3e3;
+  border-radius: .75rem; overflow-wrap: anywhere;
+}
+.gym-admin-error button { color: #ffe3e3; flex-shrink: 0; padding: 0 .75rem; }
+.gym-password-rotation {
+  width: min(calc(100% - 1.5rem), 28rem); margin: 2rem auto; padding: 1.25rem;
+  display: grid; gap: 1rem; border: 1px solid #665537; border-radius: 1rem; background: #1d1d1d;
+}
+.gym-password-rotation h1 { font-size: 1.25rem; font-weight: 700; }
+.gym-password-rotation label { display: grid; gap: .4rem; }
+.gym-password-rotation input { width: 100%; min-height: 44px; padding: .65rem; border: 1px solid #777; border-radius: .65rem; background: #101010; color: #fff; }
+.gym-password-rotation button { border-radius: .65rem; background: #c8a66a; color: #101010; font-weight: 700; }
+@media(max-width:767px) {
+  .gym-admin-error { margin-inline: .75rem; }
+  [data-testid="admin-workspace-content"] form { min-width: 0; max-width: 100%; }
+  [data-testid="admin-workspace-content"] [role="status"] { max-width: calc(100vw - 1.5rem); overflow-wrap: anywhere; }
+}

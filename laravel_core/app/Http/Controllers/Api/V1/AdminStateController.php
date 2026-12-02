@@ -142,6 +142,16 @@ class AdminStateController
             if (isset($validated['products']) && is_array($validated['products'])) {
                 foreach ($validated['products'] as $prod) {
                     $prodId = (string) $prod['id'];
+                    $existing = Product::whereKey($prodId)->lockForUpdate()->first();
+                    if ($existing) {
+                        $reserved = (int) $existing->reserved_stock;
+                        if ($prod['type'] !== $existing->type && ($reserved > 0 || OrderItem::where('product_id', $prodId)->exists() || DigitalEntitlement::where('product_id', $prodId)->exists())) {
+                            throw \Illuminate\Validation\ValidationException::withMessages(['products' => 'نوع محصول دارای سابقه خرید یا رزرو قابل تغییر نیست.']);
+                        }
+                        if ($reserved > 0 && (! isset($prod['stock']) || (int) $prod['stock'] < $reserved)) {
+                            throw \Illuminate\Validation\ValidationException::withMessages(['products' => 'موجودی نمی‌تواند کمتر از تعداد رزروشده باشد.']);
+                        }
+                    }
                     Product::updateOrCreate(
                         ['id' => $prodId],
                         [
@@ -174,7 +184,8 @@ class AdminStateController
             if (! empty($validated['deletedProductIds']) && is_array($validated['deletedProductIds'])) {
                 foreach ($validated['deletedProductIds'] as $delProdId) {
                     $prodIdStr = (string) $delProdId;
-                    $hasOrders = OrderItem::where('product_id', $prodIdStr)->exists()
+                    $lockedProduct = Product::whereKey($prodIdStr)->lockForUpdate()->first();
+                    $hasOrders = (int) ($lockedProduct?->reserved_stock ?? 0) > 0 || OrderItem::where('product_id', $prodIdStr)->exists()
                         || DigitalEntitlement::where('product_id', $prodIdStr)->exists();
                     if ($hasOrders) {
                         Product::where('id', $prodIdStr)->update([
@@ -259,7 +270,10 @@ class AdminStateController
                     if ($code === '') {
                         continue;
                     }
-                    $existingDiscount = DiscountCode::where('code', $code)->first();
+                    $existingDiscount = DiscountCode::where('code', $code)->lockForUpdate()->first();
+                    if ($existingDiscount && (int) ($discData['maxUses'] ?? $existingDiscount->max_uses) < (int) $existingDiscount->used_count) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['discounts' => 'حداکثر دفعات استفاده کمتر از تعداد مصرف‌شده است.']);
+                    }
                     $expiresAtRaw = $discData['expiresAt'] ?? $discData['expires_at'] ?? null;
                     DiscountCode::updateOrCreate(
                         ['code' => $code],
@@ -286,19 +300,17 @@ class AdminStateController
                     if (empty($consData['id'])) {
                         continue;
                     }
-                    ConsultationRequest::updateOrCreate(
-                        ['id' => (string) $consData['id']],
-                        [
-                            'sender_name' => $consData['senderName'] ?? '',
-                            'sender_phone' => $consData['senderPhone'] ?? '',
-                            'goal_topic' => $consData['goalTopic'] ?? 'مشاوره تمرینی',
-                            'message' => $consData['message'] ?? '',
-                            'status' => in_array($consData['status'] ?? 'new', ['new', 'contacted', 'archived'], true)
-                                ? $consData['status']
-                                : 'new',
-                            'coach_notes' => $consData['coachNotes'] ?? null,
-                        ]
-                    );
+                    $consultation = ConsultationRequest::whereKey((string) $consData['id'])->lockForUpdate()->first();
+                    if (! $consultation) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['consultations' => 'درخواست مشاوره یافت نشد.']);
+                    }
+                    if (isset($consData['status'])) {
+                        $consultation->status = $consData['status'];
+                    }
+                    if (array_key_exists('coachNotes', $consData)) {
+                        $consultation->coach_notes = $consData['coachNotes'];
+                    }
+                    $consultation->save();
                 }
             }
 
@@ -309,6 +321,9 @@ class AdminStateController
                         continue;
                     }
                     $order = Order::whereKey((string) $ordData['id'])->lockForUpdate()->first();
+                    if (! $order) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['orders' => 'سفارش یافت نشد.']);
+                    }
                     if ($order) {
                         if (isset($ordData['fulfillmentStatus']) && in_array($ordData['fulfillmentStatus'], ['pending', 'packed', 'shipped', 'delivered'], true)) {
                             $next = $ordData['fulfillmentStatus'];
