@@ -254,13 +254,13 @@ $check(str_contains($compiledShop, '/api/v1/admin/backup/export?encrypted=1'),
 
 // Browser modules must share the exact same version.
 $frontendRoot = dirname(__DIR__, 2) . '/public_html/assets/';
-$entryVersion = 'index-e0f6d038bb.js?v=20261202-frontend1';
+$entryVersion = 'index-e0f6d038bb.js?v=20261202-frontend2';
 foreach (['AccountView-DNZXi4XP.js', 'AdminPortal-BKax7xXy.js', 'ExploreView-BcfVfVq2.js', 'InstallWizardView-B6Mw2srf.js', 'PaymentResultView-CcNnqULN.js', 'ShopView-ViL_4kTq.js'] as $chunk) {
     $source = file_get_contents($frontendRoot . $chunk);
     $check(str_contains($source, 'from"./' . $entryVersion . '"')
         && !str_contains($source, 'index-CLkiTj63.js')
-        && str_contains($compiledShop, 'assets/' . $chunk . '?v=20261202-frontend1')
-        && str_contains($compiledShop, 'import(`./' . $chunk . '?v=20261202-frontend1`)'),
+        && str_contains($compiledShop, 'assets/' . $chunk . '?v=20261202-frontend2')
+        && str_contains($compiledShop, 'import(`./' . $chunk . '?v=20261202-frontend2`)'),
         'version-consistent lazy module: ' . $chunk);
 }
 foreach ([dirname(__DIR__) . '/resources/views/spa.html', dirname(__DIR__, 2) . '/public_html/spa-shell.html'] as $shell) {
