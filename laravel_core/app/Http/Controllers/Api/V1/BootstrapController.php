@@ -57,8 +57,9 @@ class BootstrapController
                     }
                     $query->orderBy('created_at');
                 }])->latest()->get();
-            } catch (Throwable) {
-                // Safe fallback if database is not yet migrated
+            } catch (Throwable $e) {
+                report($e);
+                return response()->json(['error' => 'دریافت اطلاعات سامانه موقتاً امکان‌پذیر نیست.', 'code' => 'BOOTSTRAP_UNAVAILABLE'], 503);
             }
         }
 
@@ -117,8 +118,9 @@ class BootstrapController
                 $payload['consultations'] = ConsultationRequest::latest()->get();
                 $payload['discounts'] = DiscountCode::latest()->get();
                 $payload['auditLogs'] = AuditLog::orderByDesc('created_at')->limit(100)->get();
-            } catch (Throwable) {
-                // Ignore if tables are unavailable
+            } catch (Throwable $e) {
+                report($e);
+                return response()->json(['error' => 'دریافت اطلاعات مدیریت موقتاً امکان‌پذیر نیست.', 'code' => 'ADMIN_BOOTSTRAP_UNAVAILABLE'], 503);
             }
         }
 

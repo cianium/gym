@@ -50,7 +50,7 @@ Route::prefix('v1/auth')->group(function () {
     Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
         ->middleware(['admin.auth', 'admin.csrf']);
     Route::post('/admin/password', [AdminAuthController::class, 'changePassword'])
-        ->middleware(['admin.auth', 'admin.csrf']);
+        ->middleware(['admin.auth', 'admin.csrf', 'throttle:5,10,admin-password']);
 });
 
 // 3. Authoritative Checkout, Order Status & Customer Purchase Lookup (with Ownership Policy)

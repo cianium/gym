@@ -43,8 +43,8 @@ class AdminStateController
                     $brand->seo_description = $bc['seoDescription'] ?? $brand->seo_description;
                     $brand->canonical_domain = $bc['canonicalDomain'] ?? $brand->canonical_domain;
                     $brand->footer_copyright = $bc['footerCopyright'] ?? $brand->footer_copyright;
-                    $brand->shipping_flat_rate_toman = (int) ($bc['shippingFlatRateToman'] ?? 85000);
-                    $brand->free_shipping_threshold_toman = (int) ($bc['freeShippingThresholdToman'] ?? 3000000);
+                    $brand->shipping_flat_rate_toman = (int) ($bc['shippingFlatRateToman'] ?? $brand->shipping_flat_rate_toman ?? 85000);
+                    $brand->free_shipping_threshold_toman = (int) ($bc['freeShippingThresholdToman'] ?? $brand->free_shipping_threshold_toman ?? 3000000);
                     if (isset($bc['ogImage']) || isset($bc['shareImageUrl'])) {
                         $brand->share_image_url = $bc['ogImage'] ?? $bc['shareImageUrl'];
                         $tokens['ogImageUrl'] = $brand->share_image_url;
@@ -174,7 +174,8 @@ class AdminStateController
             if (! empty($validated['deletedProductIds']) && is_array($validated['deletedProductIds'])) {
                 foreach ($validated['deletedProductIds'] as $delProdId) {
                     $prodIdStr = (string) $delProdId;
-                    $hasOrders = \App\Models\OrderItem::where('product_id', $prodIdStr)->exists();
+                    $hasOrders = OrderItem::where('product_id', $prodIdStr)->exists()
+                        || DigitalEntitlement::where('product_id', $prodIdStr)->exists();
                     if ($hasOrders) {
                         Product::where('id', $prodIdStr)->update([
                             'status' => 'archived',
@@ -203,8 +204,8 @@ class AdminStateController
                             'visual_preset' => $postData['visualPreset'] ?? 'reel-squat',
                             'custom_media_url' => $postData['customMediaUrl'] ?? null,
                             'slides' => $postData['slides'] ?? null,
-                            'likes_count' => $existingPost ? (int) $existingPost->likes_count : (int) ($postData['likesCount'] ?? 0),
-                            'views_count' => $existingPost ? max((int) $existingPost->views_count, (int) ($postData['viewsCount'] ?? 0)) : (int) ($postData['viewsCount'] ?? 0),
+                            'likes_count' => $existingPost ? (int) $existingPost->likes_count : 0,
+                            'views_count' => $existingPost ? (int) $existingPost->views_count : 0,
                             'duration_sec' => isset($postData['durationSec']) ? (int) $postData['durationSec'] : null,
                             'bpm_tempo' => isset($postData['bpmTempo']) ? (int) $postData['bpmTempo'] : null,
                             'linked_product_id' => $postData['linkedProductId'] ?? null,
@@ -218,6 +219,9 @@ class AdminStateController
                                 continue;
                             }
                             $existingComment = PostComment::find($commentId);
+                            if ($existingComment && (string) $existingComment->post_id !== $postId) {
+                                throw \Illuminate\Validation\ValidationException::withMessages(['posts' => 'دیدگاه به این پست تعلق ندارد.']);
+                            }
                             if ($existingComment) {
                                 // Only update moderation flag or coach reply text; never overwrite public author or delete unseen comments
                                 if (array_key_exists('approved', $commentData)) {
@@ -264,7 +268,7 @@ class AdminStateController
                             'max_uses' => max(1, (int) ($discData['maxUses'] ?? 100)),
                             'used_count' => $existingDiscount
                                 ? (int) $existingDiscount->used_count
-                                : max(0, (int) ($discData['usedCount'] ?? 0)),
+                                : 0,
                             'min_order_amount_toman' => max(0, (int) ($discData['minOrderAmount'] ?? $discData['min_order_amount_toman'] ?? 0)),
                             'max_discount_amount_toman' => isset($discData['maxDiscountAmount']) && $discData['maxDiscountAmount'] !== null && $discData['maxDiscountAmount'] !== ''
                                 ? max(0, (int) $discData['maxDiscountAmount'])
@@ -304,14 +308,17 @@ class AdminStateController
                     if (empty($ordData['id'])) {
                         continue;
                     }
-                    $order = Order::find((string) $ordData['id']);
+                    $order = Order::whereKey((string) $ordData['id'])->lockForUpdate()->first();
                     if ($order) {
                         if (isset($ordData['fulfillmentStatus']) && in_array($ordData['fulfillmentStatus'], ['pending', 'packed', 'shipped', 'delivered'], true)) {
-                            $order->fulfillment_status = $ordData['fulfillmentStatus'];
+                            $next = $ordData['fulfillmentStatus'];
+                            $allowed = ['pending' => ['packed'], 'packed' => ['shipped'], 'shipped' => ['delivered'], 'delivered' => []];
+                            if ($next !== $order->fulfillment_status && ($order->payment_status !== 'paid' || ! in_array($next, $allowed[$order->fulfillment_status] ?? [], true))) {
+                                throw \Illuminate\Validation\ValidationException::withMessages(['orders' => 'تغییر وضعیت ارسال برای این سفارش مجاز نیست.']);
+                            }
+                            $order->fulfillment_status = $next;
                         }
-                        if (isset($ordData['trackingCode'])) {
-                            $order->tracking_code = (string) $ordData['trackingCode'];
-                        }
+                        // The payment tracking identifier is server-owned; never overwrite it via CMS.
                         $order->save();
                     }
                 }
@@ -335,6 +342,10 @@ class AdminStateController
 
     public function reset(Request $request): JsonResponse
     {
+        if (app()->environment('production')) {
+            return response()->json(['error' => 'بازنشانی داده‌های آزمایشی در محیط واقعی مجاز نیست.', 'code' => 'PRODUCTION_RESET_DISABLED'], 403);
+        }
+
         $actor = (string) ($request->user()?->email ?? 'admin');
         $ipAddress = (string) $request->ip();
 

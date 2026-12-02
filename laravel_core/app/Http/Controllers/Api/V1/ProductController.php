@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Models\AuditLog;
 use App\Models\OrderItem;
+use App\Models\DigitalEntitlement;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,7 +46,7 @@ class ProductController
             'description' => ['nullable', 'string'],
             'features' => ['nullable', 'array'],
             'visualPreset' => ['nullable', 'string', 'max:48'],
-            'customImageUrl' => ['nullable', 'string', 'max:2048'],
+            'customImageUrl' => ['nullable', 'string', 'max:500'],
             'status' => ['nullable', 'in:published,draft,archived'],
             'level' => ['nullable', 'string', 'max:80'],
             'duration' => ['nullable', 'string', 'max:80'],
@@ -53,7 +54,7 @@ class ProductController
             'fileSize' => ['nullable', 'string', 'max:48'],
             'modules' => ['nullable', 'array'],
             'stock' => ['nullable', 'integer', 'min:0'],
-            'sku' => ['nullable', 'string', 'max:64'],
+            'sku' => ['nullable', 'string', 'max:60'],
             'material' => ['nullable', 'string', 'max:255'],
             'shippingEstimate' => ['nullable', 'string', 'max:255'],
         ]);
@@ -128,7 +129,9 @@ class ProductController
         }
 
         $result = DB::transaction(function () use ($product, $id, $request) {
-            $hasOrderHistory = OrderItem::where('product_id', $id)->exists();
+            $product = Product::whereKey($id)->lockForUpdate()->firstOrFail();
+            $hasOrderHistory = OrderItem::where('product_id', $id)->exists()
+                || DigitalEntitlement::where('product_id', $id)->exists();
             if ($hasOrderHistory) {
                 $product->update([
                     'status' => 'archived',
