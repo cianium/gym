@@ -252,5 +252,20 @@ $check(str_contains($exportMethod, 'encryptBundle') && !str_contains($exportMeth
 $check(str_contains($compiledShop, '/api/v1/admin/backup/export?encrypted=1'),
     'compiled admin client explicitly requests encrypted backup export');
 
+// Browser modules must share the exact same version.
+$frontendRoot = dirname(__DIR__, 2) . '/public_html/assets/';
+$entryVersion = 'index-e0f6d038bb.js?v=20261202-frontend1';
+foreach (['AccountView-DNZXi4XP.js', 'AdminPortal-BKax7xXy.js', 'ExploreView-BcfVfVq2.js', 'InstallWizardView-B6Mw2srf.js', 'PaymentResultView-CcNnqULN.js', 'ShopView-ViL_4kTq.js'] as $chunk) {
+    $source = file_get_contents($frontendRoot . $chunk);
+    $check(str_contains($source, 'from"./' . $entryVersion . '"')
+        && !str_contains($source, 'index-CLkiTj63.js')
+        && str_contains($compiledShop, 'assets/' . $chunk . '?v=20261202-frontend1')
+        && str_contains($compiledShop, 'import(`./' . $chunk . '?v=20261202-frontend1`)'),
+        'version-consistent lazy module: ' . $chunk);
+}
+foreach ([dirname(__DIR__) . '/resources/views/spa.html', dirname(__DIR__, 2) . '/public_html/spa-shell.html'] as $shell) {
+    $check(str_contains(file_get_contents($shell), '/assets/' . $entryVersion), 'matching browser entry URL in ' . basename($shell));
+}
+
 // All assertions above run offline; they are not a substitute for live MySQL concurrency tests.
 echo "OK: {$passed} database-free regression checks passed\n";
