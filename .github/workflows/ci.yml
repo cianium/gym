@@ -64,6 +64,9 @@ jobs:
       - name: JavaScript asset syntax checks
         run: node --experimental-vm-modules --no-warnings laravel_core/tests/frontend_syntax.mjs
 
+      - name: Admin responsive structure checks
+        run: node laravel_core/tests/admin_responsive.mjs
+
       - name: Install Composer dependencies
         run: composer install --working-dir=laravel_core --no-interaction --prefer-dist --no-progress
 

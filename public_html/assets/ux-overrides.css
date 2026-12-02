@@ -174,3 +174,94 @@ video {
 .ux-connection-banner[hidden] {
   display: none;
 }
+
+/* GYM admin responsive workspace: only intentional preview surfaces may scroll sideways. */
+#root:has([data-testid="admin-layout"]),
+[data-testid="admin-layout"],
+[data-testid="admin-workspace-main"] {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+[data-testid="admin-layout"] .max-w-7xl {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+[data-testid="section-editor-grid"] {
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+}
+[data-testid="section-list-panel"],
+[data-testid="section-customization-panel"] {
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+[data-testid="section-live-preview-scroll-wrapper"] {
+  contain: inline-size;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overscroll-behavior-inline: contain;
+}
+[data-testid="section-preview-window"] { max-inline-size: none; }
+[data-testid="admin-layout"] button svg { flex-shrink: 0; }
+[data-testid="admin-layout"] select,
+[data-testid="admin-layout"] input,
+[data-testid="admin-layout"] textarea { min-inline-size: 0; max-inline-size: 100%; }
+[data-testid="admin-layout"] button { min-block-size: 44px; }
+[data-testid="admin-layout"] [data-testid^="section-move-"],
+[data-testid="admin-layout"] [data-testid^="section-drag-handle-"] { min-inline-size: 44px; min-block-size: 44px; }
+.gym-section-title, .gym-section-subtitle, .gym-section-meta { overflow-wrap: anywhere; white-space: normal; }
+.gym-section-meta { flex-wrap: wrap; }
+.gym-section-actions { flex-wrap: wrap; }
+[data-testid="section-customization-panel"] { scroll-margin-block-start: 5rem; }
+@media (min-width: 1024px) {
+  [data-testid="section-editor-grid"] { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  [data-testid="section-list-panel"] { grid-column: span 5; }
+  [data-testid="section-customization-panel"] { grid-column: span 7; }
+  [data-testid="editable-sections-list"] { max-block-size: 680px; overflow-y: auto; }
+}
+@media (max-width: 1023px) {
+  [data-testid="section-editor-grid"] { gap: 1rem; }
+  [data-testid="section-list-panel"], [data-testid="section-customization-panel"] { grid-column: 1 / -1; }
+  [data-testid="editable-sections-list"] { max-block-size: none; overflow: visible; }
+}
+@media (max-width: 767px) {
+  [data-testid="admin-workspace-main"] { padding-block-end: 1rem; }
+  [data-testid="admin-workspace-header"] > div { gap: .5rem; padding-inline: .75rem; }
+  [data-testid="admin-workspace-header"] > div > div:first-child { flex: 1 1 0; gap: .5rem; }
+  [data-testid="admin-workspace-header"] > div > div:first-child > div:first-child { inline-size: 36px; block-size: 36px; }
+  [data-testid="admin-workspace-header"] p { display: none; }
+  [data-testid="admin-logout-button"] { padding-inline: .65rem; }
+  [data-testid="admin-portal-mode-bar"],
+  [data-testid="admin-workspace-content"],
+  [data-testid="seo-management-section"] { padding-inline: .75rem; }
+  [data-testid="admin-portal-mode-bar"] > div:first-child { inline-size: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-testid="admin-portal-mode-bar"] button { justify-content: center; padding-inline: .5rem; }
+  [data-testid="admin-workspace-tabs"] {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .375rem; overflow: visible; margin-block-end: 1rem;
+  }
+  [data-testid="admin-workspace-tabs"] button { white-space: normal; text-align: start; padding: .5rem; line-height: 1.5; }
+  [data-testid="section-list-panel"], [data-testid="section-customization-panel"] { padding: .75rem; border-radius: 1rem; }
+  [data-testid="section-page-filters"] { display: flex; flex-wrap: wrap; overflow: visible; }
+  [data-testid="section-page-filters"] button { flex: 1 1 auto; }
+  [data-testid="section-status-filters"] { flex-wrap: wrap; }
+  [data-testid="section-status-filters"] > div { inline-size: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  [data-testid="section-status-filters"] button { padding-inline: .25rem; }
+  [data-testid="editable-sections-list"] > [role="listitem"] { padding: .65rem; }
+  .gym-section-card-row { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start; gap: .5rem; }
+  .gym-section-card-row > [data-testid^="section-drag-handle-"] { grid-column: 1; grid-row: 2; margin: 0; }
+  .gym-section-card-row > .relative { grid-column: 1; grid-row: 1; inline-size: 44px; block-size: 44px; }
+  .gym-section-card-row > .flex-1 { grid-column: 2; grid-row: 1 / span 2; }
+  .gym-section-card-row > .flex-1 > div:first-child { flex-wrap: wrap; gap: .375rem; }
+  .gym-section-meta { font-size: .75rem; }
+  .gym-section-title { font-size: .875rem; line-height: 1.6; }
+  .gym-section-subtitle { font-size: .75rem; line-height: 1.6; }
+  .gym-section-actions button { padding-inline: .25rem; }
+  [data-testid="section-customization-panel"] > div:first-child > div:last-child { flex-wrap: wrap; inline-size: 100%; }
+  [data-testid="section-customization-panel"] > div:first-child select { flex: 1 1 100%; inline-size: 100%; }
+  [data-testid="section-customization-panel"] > div:first-child [role="switch"] { flex: 1 1 auto; justify-content: center; }
+  [data-testid="seo-management-section"] button { white-space: normal; }
+  [data-testid="admin-layout"] h1, [data-testid="admin-layout"] h2, [data-testid="admin-layout"] h3 { overflow-wrap: anywhere; }
+}
