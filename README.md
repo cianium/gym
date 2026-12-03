@@ -90,7 +90,7 @@ This repository has **two distinct engineering tracks**. The current default bra
 
 | Track | Branch | Purpose |
 | :--- | :--- | :--- |
-| **Current application · 2.4.0-rc.1** | [`main`](https://github.com/cianium/gym/tree/main) | Laravel application and compiled frontend |
+| **Laravel release candidate · 2.4.0-rc.1** | [`v2.4.0-rc.1`](https://github.com/cianium/gym/tree/v2.4.0-rc.1) | Laravel application and compiled frontend |
 | **Next-generation foundation** | [`migration/fta-v3-foundation`](https://github.com/cianium/gym/tree/migration/fta-v3-foundation) | NestJS / Next.js migration work |
 | **FTA static preview** | [`demo/fta-pages`](https://github.com/cianium/gym/tree/demo/fta-pages) | Browser-only GitHub Pages publishing tree |
 | **Original UI preview** | [`demo/original-ui-static`](https://github.com/cianium/gym/tree/demo/original-ui-static) | Original interface preview branch |
@@ -321,7 +321,7 @@ The [repository audit](docs/release/REPOSITORY_AUDIT_2026-11-22_FA.md) records s
 
 مدیریت ورزشکاران، برنامه تمرینی، ثبت پیشرفت، رزرو مشاوره، پیام خصوصی، فروش محصولات، پرداخت، دسترسی به فایل‌های دیجیتال، مدیریت محتوا و نگهداری سیستم از قابلیت‌های نسخه فعلی هستند.
 
-شاخهٔ اصلی شامل نسخهٔ آزمایشی Laravel با شمارهٔ 2.4.0-rc.1 است. بازطراحی FTA v3 و نسخه‌های نمایشی مستقل در شاخه‌های جداگانه توسعه می‌یابند. جزئیات فنی و وضعیت تست‌ها در مستندات فارسی بالا قابل مشاهده است.
+نسخهٔ آزمایشی Laravel با تگ 2.4.0-rc.1 مشخص شده است. بازطراحی FTA v3 و نسخه‌های نمایشی مستقل در شاخه‌های جداگانه توسعه می‌یابند. جزئیات فنی و وضعیت تست‌ها در مستندات فارسی بالا قابل مشاهده است.
 
 </details>
 
