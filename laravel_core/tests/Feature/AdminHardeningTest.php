@@ -7,10 +7,12 @@ namespace Tests\Feature;
 use App\Http\Controllers\Api\V1\AdminStateController;
 use App\Http\Middleware\ApplySecurityHeaders;
 use App\Http\Middleware\VerifyAdminCsrfToken;
+use App\Models\AuditLog;
 use App\Models\BrandSetting;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Installer\InstallerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\TestCase;
@@ -18,6 +20,20 @@ use Tests\TestCase;
 class AdminHardeningTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_admin_bootstrap_serializes_audit_entries_after_login(): void
+    {
+        $admin = $this->admin();
+        $this->mock(InstallerService::class)->shouldReceive('isInstalled')->andReturn(true);
+        $this->postJson('/api/v1/auth/admin/login', [
+            'username' => $admin->email,
+            'password' => 'SyntheticPassword123!',
+        ])->assertOk()->assertJsonPath('authenticated', true);
+
+        $this->getJson('/api/v1/bootstrap')->assertOk()
+            ->assertJsonPath('auditLogs.0.action', 'ADMIN_LOGIN_SUCCESS')
+            ->assertJsonPath('auditLogs.0.createdAt', AuditLog::latest()->firstOrFail()->created_at->toIso8601String());
+    }
 
     private function admin(): User
     {

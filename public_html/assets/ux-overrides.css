@@ -14,7 +14,6 @@ html {
 }
 
 body {
-  min-width: 320px;
   min-height: 100dvh;
   font-family: "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.6;
@@ -233,16 +232,7 @@ video {
   [data-testid="admin-workspace-header"] > div > div:first-child > div:first-child { inline-size: 36px; block-size: 36px; }
   [data-testid="admin-workspace-header"] p { display: none; }
   [data-testid="admin-logout-button"] { padding-inline: .65rem; }
-  [data-testid="admin-portal-mode-bar"],
-  [data-testid="admin-workspace-content"],
-  [data-testid="seo-management-section"] { padding-inline: .75rem; }
-  [data-testid="admin-portal-mode-bar"] > div:first-child { inline-size: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  [data-testid="admin-portal-mode-bar"] button { justify-content: center; padding-inline: .5rem; }
-  [data-testid="admin-workspace-tabs"] {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .375rem; overflow: visible; margin-block-end: 1rem;
-  }
-  [data-testid="admin-workspace-tabs"] button { white-space: normal; text-align: start; padding: .5rem; line-height: 1.5; }
+  [data-testid="admin-workspace-content"] { padding-inline: .75rem; }
   [data-testid="section-list-panel"], [data-testid="section-customization-panel"] { padding: .75rem; border-radius: 1rem; }
   [data-testid="section-page-filters"] { display: flex; flex-wrap: wrap; overflow: visible; }
   [data-testid="section-page-filters"] button { flex: 1 1 auto; }
@@ -262,7 +252,6 @@ video {
   [data-testid="section-customization-panel"] > div:first-child > div:last-child { flex-wrap: wrap; inline-size: 100%; }
   [data-testid="section-customization-panel"] > div:first-child select { flex: 1 1 100%; inline-size: 100%; }
   [data-testid="section-customization-panel"] > div:first-child [role="switch"] { flex: 1 1 auto; justify-content: center; }
-  [data-testid="seo-management-section"] button { white-space: normal; }
   [data-testid="admin-layout"] h1, [data-testid="admin-layout"] h2, [data-testid="admin-layout"] h3 { overflow-wrap: anywhere; }
 }
 
@@ -295,5 +284,73 @@ video {
 @media(max-width:767px) {
   .gym-admin-error { margin-inline: .75rem; }
   [data-testid="admin-workspace-content"] form { min-width: 0; max-width: 100%; }
-  [data-testid="admin-workspace-content"] [role="status"] { max-width: calc(100vw - 1.5rem); overflow-wrap: anywhere; }
+}
+/* The admin navigation reflows instead of hiding sections off screen. */
+[data-testid="admin-workspace-tabs"],
+.gym-settings-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  overflow: visible;
+}
+[data-testid="admin-workspace-tabs"] button,
+.gym-settings-nav button {
+  min-inline-size: 0;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.gym-coach-nav { padding-block: 1rem 0; }
+.gym-coach-nav a:hover { background: #2a251d; }
+[data-testid="admin-workspace-header"] {
+  padding-block-start: env(safe-area-inset-top, 0px);
+}
+[data-testid="admin-workspace-footer"] { text-align: center; }
+[data-testid="admin-layout"] { overflow-wrap: anywhere; }
+[data-testid="admin-layout"] input[type="color"] {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+#admin-password-input { padding-left: 3.25rem; }
+[data-testid="admin-layout"] button[aria-controls="admin-password-input"] {
+  inline-size: 44px;
+  left: .25rem;
+}
+.gym-admin-empty {
+  padding: 1.25rem;
+  background: #1d1d1d;
+  border: 1px solid #665537;
+  border-radius: 1rem;
+}
+.gym-admin-empty button, .gym-admin-retry {
+  margin-block-start: .75rem;
+  padding-inline: 1rem;
+  border-radius: .75rem;
+  background: #c8a66a;
+  color: #101010;
+  font-weight: 700;
+}
+.gym-admin-success {
+  inline-size: max-content;
+  max-inline-size: calc(100% - 1.5rem);
+}
+[data-testid="seo-opengraph-admin-panel"] .overflow-x-auto {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-testid="section-live-preview-scroll-wrapper"] { overscroll-behavior-x: contain; }
+.gym-preview-toolbar { flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 767px) {
+  .gym-coach-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: .75rem;
+  }
+  .gym-coach-nav a { font-size: .75rem; }
+  .gym-coach-nav a:last-child { grid-column: 1 / -1; }
+  [data-testid="admin-workspace-tabs"],
+  .gym-settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-testid="admin-workspace-tabs"] button,
+  .gym-settings-nav button { padding: .5rem; }
+}
+@media (max-width: 479px) {
+  .gym-section-save-actions > button { flex: 1 1 100%; justify-content: center; white-space: normal; }
 }
