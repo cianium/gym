@@ -286,7 +286,12 @@ class AdminAuthController
     {
         $request->validate([
             'currentPassword' => ['required', 'string'],
-            'newPassword' => ['required', 'string', 'min:12', 'max:255'],
+            'newPassword' => ['bail', 'required', 'string', 'min:12',
+                static function ($attribute, $value, $fail): void {
+                    if (strlen($value) > 72) {
+                        $fail('رمز عبور حداکثر می‌تواند ۷۲ بایت باشد.');
+                    }
+                }],
             'newEmail' => ['nullable', 'email', 'max:190', 'unique:users,email,' . $request->user()->id],
         ]);
 
