@@ -1,4 +1,4 @@
-/* ARASH 2.3.2 — verified purchase gate for the retained compiled storefront.
+/* Verified purchase gate for the retained compiled storefront.
  * Server authorization is authoritative. This UI is strictly a convenience.
  * Avoid persisting credentials, OTPs, or CSRF tokens in localStorage.
  */

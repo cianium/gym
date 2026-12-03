@@ -44,7 +44,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: ctype, curl, fileinfo, filter, gd, hash, json, mbstring, openssl, pdo, pdo_mysql, session, tokenizer, xml, dom, pcntl
+          extensions: ctype, curl, fileinfo, filter, gd, hash, iconv, json, mbstring, openssl, pdo, pdo_mysql, session, tokenizer, xml, dom, pcntl
           coverage: none
 
       - name: Set up Node.js
@@ -71,6 +71,9 @@ jobs:
 
       - name: Install Composer dependencies
         run: composer install --working-dir=laravel_core --no-interaction --prefer-dist --no-progress
+
+      - name: Audit locked dependencies
+        run: composer audit --locked --working-dir=laravel_core
 
       - name: PHP syntax checks
         working-directory: laravel_core
