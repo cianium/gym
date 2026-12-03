@@ -25,7 +25,7 @@ class AdminRotationAndPermissionsTest extends TestCase
             'name' => 'QA admin', 'email' => 'qa-admin@example.test', 'phone' => '09120000991',
             'role' => 'admin', 'password' => 'OldTestPassword123!', 'must_change_password' => true,
         ]);
-        $this->actingAs($admin)->getJson('/api/v1/admin/products')
+        $this->actingAsAdmin($admin)->getJson('/api/v1/admin/products')
             ->assertForbidden()->assertJsonPath('code', 'PASSWORD_CHANGE_REQUIRED');
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('mustChangePassword', true);
         $resource = new BootstrapResource([
@@ -42,7 +42,7 @@ class AdminRotationAndPermissionsTest extends TestCase
         ])->assertOk();
         $this->assertFalse($admin->fresh()->must_change_password);
         $this->assertTrue(app(OrderPolicy::class)->view($admin->fresh(), $order));
-        $this->actingAs($admin->fresh())->getJson('/api/v1/admin/products')->assertOk();
+        $this->actingAsAdmin($admin->fresh())->getJson('/api/v1/admin/products')->assertOk();
     }
 
     public function test_public_qr_camera_is_same_origin_only_and_protected_surfaces_deny_it(): void

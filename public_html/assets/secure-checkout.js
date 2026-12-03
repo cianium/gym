@@ -86,105 +86,24 @@
     try { setup({host, showError, finish}); } catch (e) { finish(null, e); }
   });
 
-  const loginOrRegister = initialPhone => modal({
-    title: 'ورود یا ثبت‌نام برای خرید امن',
-    content: 'پرداخت فقط با حساب ورزشکار و شماره موبایل تأییدشده انجام می‌شود.',
-    setup({host, showError, finish}) {
-      host.innerHTML = `<div class="arash-verify-tabs"><button type="button" data-tab="login" aria-pressed="true">ورود</button><button type="button" data-tab="register" aria-pressed="false">ثبت‌نام جدید</button></div>
-      <form id="arash-login-form"><label>موبایل یا ایمیل<input name="identifier" autocomplete="username" required></label>
-        <label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label>
-        <button type="submit" class="arash-verify-primary">ورود و ادامه خرید</button></form>
-      <form id="arash-register-form" hidden>
-        <label>شماره موبایل<input name="phone" autocomplete="tel" inputmode="tel" required></label>
-        <button type="button" id="arash-request-otp">ارسال کد پیامکی</button>
-        <label>نام و نام خانوادگی<input name="name" autocomplete="name" required maxlength="120"></label>
-        <label>کد شش‌رقمی<input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required></label>
-        <label>رمز عبور جدید<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>
-        <label>تکرار رمز عبور<input name="password_confirmation" type="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>
-        <button type="submit" class="arash-verify-primary">ایجاد حساب و ادامه خرید</button>
-      </form>`;
-      const login = host.querySelector('#arash-login-form');
-      const register = host.querySelector('#arash-register-form');
-      login.elements.identifier.value = initialPhone || '';
-      register.elements.phone.value = initialPhone || '';
-      host.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => {
-        const isRegister = button.dataset.tab === 'register';
-        login.hidden = isRegister; register.hidden = !isRegister;
-        host.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-pressed', String(tab === button)));
-        showError('');
-      }));
-      const send = async (event, action) => {
-        const button = event.currentTarget.querySelector('button[type="submit"]') || event.currentTarget;
-        button.disabled = true; showError('');
-        try { await action(); } catch (err) { showError(err.message); }
-        finally { button.disabled = false; }
-      };
-      login.addEventListener('submit', event => {
-        event.preventDefault();
-        send(event, async () => {
-          await api('login', 'POST', Object.fromEntries(new FormData(login)));
-          finish(true);
-        });
+  const loginWithSms = (phone, name) => modal({
+    title: 'تأیید موبایل برای خرید',
+    content: 'کد پیامکی را وارد کنید تا پرداخت با همین شماره ادامه پیدا کند.',
+    setup({host, finish}) {
+      window.FitnessAccess.mountCustomer(host, {
+        initialPhone: phone,
+        initialName: name,
+        checkout: true,
+        onDone: () => finish(true),
       });
-      host.querySelector('#arash-request-otp').addEventListener('click', event => {
-        send(event, async () => {
-          const phone = normalizePhone(register.elements.phone.value);
-          if (!/^09[0-9]{9}$/.test(phone)) throw Error('شماره موبایل معتبر وارد کنید.');
-          await api('otp/request', 'POST', {phone});
-          showError('کد ارسال شد؛ اگر شماره قبلاً ثبت شده است، از بخش ورود استفاده کنید.');
-        });
-      });
-      register.addEventListener('submit', event => {
-        event.preventDefault();
-        send(event, async () => {
-          const data = Object.fromEntries(new FormData(register));
-          data.phone = normalizePhone(data.phone);
-          await api('register', 'POST', data);
-          finish(true);
-        });
-      });
-    }
-  });
-
-  const verifyPhone = me => modal({
-    title: 'تأیید موبایل حساب ورزشکار',
-    content: `برای تکمیل خرید، شماره ${me.athlete.phone} باید با کد پیامکی تأیید شود.`,
-    setup({host, showError, finish}) {
-      host.innerHTML = `<button type="button" id="arash-send-verify">ارسال کد تأیید به شماره حساب</button>
-        <form id="arash-verify-form"><label>کد شش‌رقمی<input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required></label>
-        <button type="submit" class="arash-verify-primary">تأیید و ادامه خرید</button></form>`;
-      const otp = host.querySelector('#arash-send-verify');
-      otp.onclick = async () => {
-        otp.disabled = true; showError('');
-        try {
-          await api('phone/otp/request', 'POST', {}, me.csrfToken);
-          showError('کد درخواست شد؛ پیامک را بررسی کنید.');
-        } catch (err) { showError(err.message); }
-        finally { otp.disabled = false; }
-      };
-      host.querySelector('#arash-verify-form').onsubmit = async event => {
-        event.preventDefault();
-        const button = event.currentTarget.querySelector('button');
-        button.disabled = true; showError('');
-        try {
-          await api('phone/verify', 'POST', {code: event.currentTarget.elements.code.value}, me.csrfToken);
-          finish(true);
-        } catch (err) { showError(err.message); }
-        finally { button.disabled = false; }
-      };
     }
   });
 
   let active = null;
-  const verify = async customerPhone => {
+  const verify = async (customerPhone, name) => {
     let me = await getMe();
-    if (!me) {
-      await loginOrRegister(customerPhone);
-      me = await getMe();
-    }
-    if (!me?.athlete || !me.csrfToken) throw Error('ورود معتبر نشد. لطفاً دوباره تلاش کنید.');
-    if (!me.athlete.phone_verified) {
-      await verifyPhone(me);
+    if (!me?.athlete?.phone_verified) {
+      await loginWithSms(customerPhone, name);
       me = await getMe();
     }
     if (!me?.athlete?.phone_verified || !me.csrfToken) throw Error('شماره موبایل حساب هنوز تأیید نشده است.');
@@ -194,8 +113,8 @@
     return {csrfToken: me.csrfToken};
   };
   window.FitnessCheckoutAuth = Object.freeze({
-    requireVerified(phone) {
-      if (!active) active = verify(phone).finally(() => {active = null;});
+    requireVerified(phone, name) {
+      if (!active) active = verify(phone, name).finally(() => {active = null;});
       return active;
     }
   });

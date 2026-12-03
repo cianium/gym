@@ -31,10 +31,10 @@ class TrainingIntegrityTest extends TestCase
             'starts_on' => now()->subDays(3)->toDateString(),
             'ends_on' => now()->addDays(3)->toDateString(), 'status' => 'published',
         ];
-        $this->actingAs($admin)->postJson('/api/v1/admin/training-plans', array_replace($payload, [
+        $this->actingAsAdmin($admin)->postJson('/api/v1/admin/training-plans', array_replace($payload, [
             'sessions' => [$payload['sessions'][0], $payload['sessions'][0]],
         ]))->assertUnprocessable();
-        $id = $this->actingAs($admin)->postJson('/api/v1/admin/training-plans', $payload)
+        $id = $this->actingAsAdmin($admin)->postJson('/api/v1/admin/training-plans', $payload)
             ->assertCreated()->json('plan.id');
         $progress = ['training_plan_id' => $id, 'session_day' => 'Day 1', 'performed_on' => now()->toDateString(), 'effort' => 5];
         $this->actingAs($athlete)->postJson('/api/v1/athlete/progress', array_replace($progress, [
@@ -45,10 +45,10 @@ class TrainingIntegrityTest extends TestCase
         $this->actingAs($athlete)->postJson('/api/v1/athlete/progress', array_replace($progress, ['effort' => 8]))
             ->assertOk()->assertJsonPath('progress.id', $firstId);
         $this->assertSame(1, TrainingProgress::where('training_plan_id', $id)->count());
-        $this->actingAs($admin)->putJson('/api/v1/admin/training-plans/'.$id, array_replace($payload, [
+        $this->actingAsAdmin($admin)->putJson('/api/v1/admin/training-plans/'.$id, array_replace($payload, [
             'athlete_id' => $other->id,
         ]))->assertStatus(409);
         $this->assertEquals($athlete->id, TrainingPlan::findOrFail($id)->athlete_id);
-        $this->actingAs($admin)->putJson('/api/v1/admin/training-plans/'.$id, array_replace($payload, ['title' => 'Updated']))->assertOk();
+        $this->actingAsAdmin($admin)->putJson('/api/v1/admin/training-plans/'.$id, array_replace($payload, ['title' => 'Updated']))->assertOk();
     }
 }

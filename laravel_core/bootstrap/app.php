@@ -11,7 +11,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Illuminate\Session\Middleware\StartSession;
+use App\Http\Middleware\StartApiSession;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -28,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(ApplySecurityHeaders::class);
         // Admin authentication and CSRF protection are session-backed even for
         // non-browser API clients (tests, cURL and same-origin mobile shells).
-        $middleware->api(prepend: [StartSession::class]);
+        $middleware->api(prepend: [StartApiSession::class]);
         $middleware->alias([
             'admin.auth' => EnsureAdminAuthenticated::class,
             'athlete.auth' => EnsureAthleteAuthenticated::class,

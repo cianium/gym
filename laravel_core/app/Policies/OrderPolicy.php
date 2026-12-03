@@ -6,7 +6,7 @@ namespace App\Policies;
 
 use App\Models\Order;
 use App\Models\User;
-use Illuminate\Http\Request;
+use App\Services\Auth\AdminAccess;
 
 class OrderPolicy
 {
@@ -19,7 +19,7 @@ class OrderPolicy
      */
     public function view(?User $user, Order $order, ?string $providedToken = null): bool
     {
-        if ($user && $user->role === 'admin') {
+        if ($user?->role === 'admin' && AdminAccess::verified($user, request())) {
             return ! $user->must_change_password;
         }
 

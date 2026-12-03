@@ -113,6 +113,7 @@ class InstallerService
         'fileinfo',
         'filter',
         'hash',
+        'iconv',
         'json',
         'mbstring',
         'openssl',

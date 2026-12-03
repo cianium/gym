@@ -15,6 +15,7 @@ use App\Models\Order;
 use App\Models\PageRevision;
 use App\Models\PageSection;
 use App\Models\Product;
+use App\Services\Auth\AdminAccess;
 use App\Services\Installer\InstallerService;
 use App\Services\Payments\PaymentService;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +40,7 @@ class BootstrapController
         if ($isInstalled) {
             try {
                 $user = $request->user();
-                $isAdmin = $user !== null && $user->role === 'admin' && ! $user->must_change_password;
+                $isAdmin = AdminAccess::permitted($user, $request);
 
                 $brand = BrandSetting::first();
                 $coach = CoachProfile::first();

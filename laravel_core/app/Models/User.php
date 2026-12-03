@@ -29,13 +29,16 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'totp_secret',
+        'totp_last_step',
     ];
 
     protected function casts(): array
     {
         return [
             'must_change_password' => 'boolean',
+            'totp_secret' => 'encrypted',
             'totp_enabled' => 'boolean',
+            'totp_last_step' => 'integer',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
         ];

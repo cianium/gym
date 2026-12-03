@@ -505,7 +505,7 @@ class SystemMaintenanceController
             'brandSettings' => $brand ? $brand->toArray() : null,
             // Signed backups contain credential hashes and personally identifying
             // data: encrypt downloaded JSON using a trusted encrypted vault.
-            'users' => User::all()->makeVisible(['password', 'totp_secret', 'remember_token'])->toArray(),
+            'users' => User::all()->makeVisible(['password', 'totp_secret', 'totp_last_step', 'remember_token'])->toArray(),
             'trainingPlans' => Schema::hasTable('training_plans') ? TrainingPlan::all()->toArray() : [],
             'trainingProgress' => Schema::hasTable('training_progress') ? TrainingProgress::all()->toArray() : [],
             'consultationSlots' => Schema::hasTable('coach_appointment_slots') ? CoachAppointmentSlot::all()->toArray() : [],

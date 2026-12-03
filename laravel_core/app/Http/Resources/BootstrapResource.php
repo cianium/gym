@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Services\Auth\AdminAccess;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,7 +14,7 @@ class BootstrapResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        $isAdmin = $request->user() !== null && $request->user()->role === 'admin' && ! $request->user()->must_change_password;
+        $isAdmin = AdminAccess::permitted($request->user(), $request);
 
         $coach = $this->resource['coach'] ?? null;
         $sections = collect($this->resource['sectionConfigs'] ?? []);
