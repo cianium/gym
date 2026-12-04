@@ -131,6 +131,8 @@ class AthleteRegistrationController
 
     public function verifyLoggedInCode(Request $request): JsonResponse
     {
+        $code = $request->validate(['code' => ['required', 'string', 'max:12']])['code'];
+        $request->merge(['code' => IranianMobile::digits($code)]);
         $data = $request->validate(['code' => ['required', 'digits:6']]);
         $athleteId = $request->user()->id;
         return DB::transaction(function () use ($data, $athleteId): JsonResponse {

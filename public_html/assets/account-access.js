@@ -97,6 +97,15 @@
     let csrf = '';
     let phone = '';
     let retryAt = 0;
+    let resendTimer;
+
+    function updateResend() {
+      clearTimeout(resendTimer);
+      const seconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      resend.disabled = seconds > 0;
+      resend.textContent = seconds ? 'ارسال دوباره تا ' + seconds.toLocaleString('fa-IR') + ' ثانیه' : 'ارسال دوباره';
+      if (seconds && host.isConnected) resendTimer = setTimeout(updateResend, 1000);
+    }
 
     phoneInput.value = initialPhone;
     phoneInput.readOnly = checkout;
@@ -132,6 +141,7 @@
       codeStep.reset();
       state.status(sent ? 'کد پیامکی درخواست شد.' : '');
       showStep(codeStep);
+      setTimeout(updateResend, 0);
     }
 
     phoneStep.onsubmit = protect(phoneStep.querySelector('[type="submit"]'), state, async () => {
@@ -225,7 +235,11 @@
   window.FitnessAccess = Object.freeze({ mountCustomer });
   function mountPage() {
     const customer = document.querySelector('[data-customer-access]');
-    if (customer) mountCustomer(customer, { onDone: () => location.replace('/athlete') });
+    if (customer) {
+      const tab = new URLSearchParams(location.search).get('tab');
+      const allowed = ['profile', 'training', 'orders', 'appointments', 'messages', 'saved'];
+      mountCustomer(customer, { onDone: () => location.replace('/athlete' + (allowed.includes(tab) ? '#' + tab : '')) });
+    }
     const admin = document.querySelector('[data-admin-start]');
     if (admin) mountAdmin(admin);
   }

@@ -7,8 +7,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Models\TrainingPlan;
 use App\Models\Order;
 use App\Models\TrainingProgress;
-use Illuminate\Validation\Rule;
-use App\Models\User;
+use App\Policies\OrderPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +21,7 @@ class AthletePortalController
         return response()->json(['athlete' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone, 'phone_verified' => (bool) $user->phone_verified_at], 'csrfToken' => $request->session()->token()]);
     }
 
-    public function orders(Request $request): JsonResponse
+    public function orders(Request $request, OrderPolicy $policy): JsonResponse
     {
         $athlete = $request->user();
         if (! $athlete->phone_verified_at) {
@@ -31,16 +30,12 @@ class AthletePortalController
                 'code' => 'VERIFIED_PHONE_REQUIRED',
             ], 403);
         }
-        $phone = (string) $athlete->phone;
-        if (! preg_match('/^09[0-9]{9}$/D', $phone)) {
-            return response()->json(['error' => 'شماره تلفن معتبر نیست.'], 422);
-        }
-        $knownVariants = [$phone, '+98' . substr($phone, 1), '0098' . substr($phone, 1)];
-        $orders = Order::with('items:id,order_id,title,qty')
-            ->whereIn('customer_phone', $knownVariants)->orderByDesc('created_at')->limit(50)
-            ->get();
+        $filters = $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:100000']]);
+        $orders = $policy->visibleTo($athlete)->with('items:id,order_id,title,type,qty')
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->simplePaginate(20, ['*'], 'page', $filters['page'] ?? 1);
         // Intentionally omit access tokens, postal addresses and financial secrets.
-        return response()->json(['orders' => $orders->map(static fn (Order $order): array => [
+        return response()->json(['orders' => $orders->getCollection()->map(static fn (Order $order): array => [
             'id' => $order->id,
             'number' => $order->order_number,
             'payment_status' => $order->payment_status,
@@ -48,14 +43,19 @@ class AthletePortalController
             'amount_toman' => (int) $order->total_amount_toman,
             'created_at' => $order->created_at?->toIso8601String(),
             'items' => $order->items->map(static fn ($item): array => [
-                'title' => $item->title, 'qty' => (int) $item->qty,
+                'title' => $item->title, 'type' => $item->type, 'qty' => (int) $item->qty,
             ])->all(),
-        ])]);
+        ]), 'has_more' => $orders->hasMorePages()]);
     }
 
     public function plans(Request $request): JsonResponse
     {
-        return response()->json(['plans' => TrainingPlan::query()->where('athlete_id', $request->user()->id)->where('status', 'published')->orderByDesc('created_at')->get()]);
+        return response()->json([
+            'today' => today()->toDateString(),
+            'plans' => TrainingPlan::query()->where('athlete_id', $request->user()->id)
+                ->where('status', 'published')->orderByDesc('created_at')
+                ->get(['id', 'title', 'description', 'sessions', 'starts_on', 'ends_on']),
+        ]);
     }
 
     public function progress(Request $request): JsonResponse
@@ -101,6 +101,14 @@ class AthletePortalController
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return response()->json(['ok' => true]);
+        $response = response()->json(['ok' => true]);
+        // Expire browser order credentials before a shared device is used by
+        // another customer. Existing links can still be recovered explicitly.
+        foreach (array_keys($request->cookies->all()) as $name) {
+            if (preg_match('/^wl_order_token_[a-zA-Z0-9_-]{1,80}$/D', $name)) {
+                $response->withoutCookie($name, '/');
+            }
+        }
+        return $response;
     }
 }

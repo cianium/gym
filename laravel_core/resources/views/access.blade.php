@@ -14,7 +14,7 @@
     <meta name="theme-color" content="#101010">
     <title>{{ $title }} | Gym</title>
     <link rel="stylesheet" href="/assets/account-access.css?v=1">
-    <script defer src="/assets/account-access.js?v=1"></script>
+    <script defer src="/assets/account-access.js?v=2"></script>
 </head>
 <body class="gym-access-page">
 <main class="gym-access-shell">
