@@ -16,6 +16,7 @@ Route::get('/media/{filename}', [MediaController::class, 'serve'])
 Route::get('/sitemap.xml', [WebEntryController::class, 'sitemap']);
 Route::get('/robots.txt', [WebEntryController::class, 'robots']);
 
+Route::redirect('/account', '/athlete');
 Route::get('/athlete', fn () => response()->view('athlete')->header('Cache-Control', 'no-store, private'));
 $accessPage = fn (string $mode) => response()->view('access', ['mode' => $mode])
     ->header('Cache-Control', 'no-store, private')

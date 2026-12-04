@@ -344,6 +344,7 @@ class CheckoutController
                     'stock_reserved' => $hasPhysical,
                     'discount_reserved' => ($appliedDiscountCode !== null),
                     'gateway' => $gateway,
+                    'athlete_id' => $request->user()->id,
                     'customer_name' => trim((string) $validated['customer']['name']),
                     'customer_phone' => $customerPhone,
                     'customer_email' => $validated['customer']['email'] ?? null,
@@ -420,8 +421,7 @@ class CheckoutController
         $order = $checkoutResult['order'];
 
         if (! empty($checkoutResult['idempotentReplay'])) {
-            return $this->buildCheckoutResponse(
-                $this->buildIdempotentResponse($order, $checkoutResult['transaction']), $request);
+            return response()->json($this->buildIdempotentResponse($order, $checkoutResult['transaction']), 201);
         }
 
         $callbackUrl = url("/api/v1/payments/callback/{$gateway}?orderId=" . urlencode($order->id));
@@ -515,7 +515,7 @@ class CheckoutController
             'totalAmountToman' => (int) $order->total_amount_toman,
         ];
 
-        return $this->buildCheckoutResponse($responsePayload, $request);
+        return response()->json($responsePayload, 201);
     }
 
     /** Rebuild the original bank redirect on DB replay, including SEP POST fields. */
@@ -589,28 +589,5 @@ class CheckoutController
             && $sameValue($order->customer_notes, $customer['notes'] ?? '')
             && strtoupper(trim((string) $order->discount_code))
                 === strtoupper(trim((string) ($validated['discountCode'] ?? '')));
-    }
-
-    private function buildCheckoutResponse(array $payload, Request $request): JsonResponse
-    {
-        $orderId = (string) ($payload['orderId'] ?? '');
-        $accessToken = (string) ($payload['accessToken'] ?? '');
-        $response = response()->json($payload, 201);
-
-        if ($orderId !== '' && $accessToken !== '') {
-            $response->cookie(
-                'wl_order_token_' . $orderId,
-                $accessToken,
-                120,
-                '/',
-                null,
-                $request->isSecure(),
-                true,
-                false,
-                'lax'
-            );
-        }
-
-        return $response;
     }
 }

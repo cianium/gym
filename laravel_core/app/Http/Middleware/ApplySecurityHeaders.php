@@ -31,7 +31,7 @@ final class ApplySecurityHeaders
         // The bootstrap endpoint can contain private admin data depending on the
         // session. Never let shared proxies or browsers retain a personalized copy.
         // Apply the same policy to order, authentication and installer APIs.
-        if ($request->is('admin', 'admin/*', 'coach/athletes', 'coach/schedule', 'api/v1/bootstrap')
+        if ($request->is('admin', 'admin/*', 'coach/athletes', 'coach/schedule', 'athlete', 'athlete/*', 'account', 'payment/result', 'api/v1/bootstrap')
             || $request->is('api/v1/admin/*')
             || $request->is('api/v1/auth/*')
             || $request->is('api/v1/athlete/*')
@@ -48,7 +48,7 @@ final class ApplySecurityHeaders
             $response->headers->set('Pragma', 'no-cache');
             $response->headers->set('Expires', '0');
         }
-        if ($request->is('admin', 'admin/*', 'athlete/login', 'athlete/register', 'coach/athletes', 'coach/schedule')) {
+        if ($request->is('admin', 'admin/*', 'athlete', 'athlete/*', 'account', 'payment/result', 'coach/athletes', 'coach/schedule')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
         // Do not introduce an untested CSP that could break the compiled SPA.

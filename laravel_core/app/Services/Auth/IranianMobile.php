@@ -17,6 +17,9 @@ final class IranianMobile
     public static function normalize(string $value): ?string
     {
         $phone = preg_replace('/[\s\-()]+/u', '', self::digits($value));
+        if ($phone === null) {
+            return null;
+        }
         if (str_starts_with($phone, '+98')) {
             $phone = '0'.substr($phone, 3);
         } elseif (str_starts_with($phone, '0098')) {

@@ -114,6 +114,7 @@ class VerifiedCheckoutFlowTest extends TestCase
         $first = $this->actingAs($athlete)->postJson('/api/v1/athlete/checkout', $body)
             ->assertCreated()->json();
         $this->assertSame('https://payment.zarinpal.com/pg/StartPay/BANK_AUTH_1234567890', $first['redirect']['url']);
+        $this->assertDatabaseHas('orders', ['id' => $first['orderId'], 'athlete_id' => $athlete->id]);
         $again = $this->actingAs($athlete)->postJson('/api/v1/checkout', $body)
             ->assertCreated()->assertJsonPath('idempotentReplay', true)->json();
         $this->assertSame($first['orderId'], $again['orderId']);

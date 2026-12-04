@@ -38,9 +38,13 @@ class CoachMessageController
 
     public function athleteRead(Request $request): JsonResponse
     {
-        CoachMessage::where('athlete_id', $request->user()->id)
-            ->where('sender_id', '!=', $request->user()->id)->whereNull('read_by_athlete_at')
-            ->update(['read_by_athlete_at' => now()]);
+        $data = $request->validate(['through_id' => ['sometimes', 'required', 'integer', 'min:1']]);
+        $query = CoachMessage::where('athlete_id', $request->user()->id)
+            ->where('sender_id', '!=', $request->user()->id)->whereNull('read_by_athlete_at');
+        if (isset($data['through_id'])) {
+            $query->where('id', '<=', $data['through_id']);
+        }
+        $query->update(['read_by_athlete_at' => now()]);
         return response()->json(['ok' => true]);
     }
 
