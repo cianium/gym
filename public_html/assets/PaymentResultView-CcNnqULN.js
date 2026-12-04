@@ -7,7 +7,7 @@ import {
   j as l,
   k as u,
   r as d,
-} from "./index-e0f6d038bb.js?v=20261204-portal1";
+} from "./index-e0f6d038bb.js?v=20261204-portal2";
 import { t as f } from "./clock-nKqGcUJh.js";
 import { t as p } from "./loader-circle-b0lv0L23.js";
 import { t as m } from "./shield-check-DAjaVvgz.js";
@@ -74,7 +74,8 @@ function ReceiptItem({ item }) {
 
 const x = ({
     orderId: e,
-    onRetryPaymentStep2: t,
+    onRetryPayment: retryPayment,
+    canRetryPayment,
     onNavigate: n,
     onOrderPaidSuccess: r,
   }) => {
@@ -126,6 +127,14 @@ const x = ({
       return () => { latestRequest.current++; };
     }, [P, F]);
 
+    _.useEffect(() => {
+      const reloadReceipt = event => {
+        if (event.persisted) window.location.reload();
+      };
+      window.addEventListener('pageshow', reloadReceipt);
+      return () => window.removeEventListener('pageshow', reloadReceipt);
+    }, []);
+
     const I = x?.orderId === P && pendingStatuses.has(x?.status);
     _.useEffect(() => {
       if (!I || D || C) return;
@@ -151,6 +160,7 @@ const x = ({
     }, [P, I, D, C, F]);
 
     const refund = refundStatuses[x?.status];
+    const canRetry = x && ['failed', 'cancelled'].includes(x.status) && canRetryPayment(x);
     let L =
       d.find((e) => e.id === x?.gateway)?.title ||
       (x?.gateway === `sep` ? `درگاه سامان (سپ)` : `درگاه آنلاین زرین‌پال`);
@@ -576,18 +586,23 @@ const x = ({
                             (0, v.jsxs)(`div`, {
                               className: `flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1`,
                               children: [
-                                !refund && (0, v.jsxs)(`button`, {
+                                canRetry && (0, v.jsxs)(`button`, {
                                   type: `button`,
-                                  onClick: () => t(x),
+                                  onClick: retryPayment,
                                   className: `flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-[#C8A66A] hover:opacity-95 active:scale-[0.98] text-[#101010] font-extrabold text-sm flex items-center justify-center gap-2 transition-[transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F2EC]`,
                                   children: [
                                     (0, v.jsx)(s, {
                                       className: `w-4 h-4 shrink-0`,
                                     }),
                                     (0, v.jsx)(`span`, {
-                                      children: `تلاش مجدد (انتخاب روش پرداخت)`,
+                                      children: `بازبینی خرید و تلاش دوباره`,
                                     }),
                                   ],
+                                }),
+                                !refund && !canRetry && v.jsx('a', {
+                                  href: '/shop',
+                                  className: 'min-h-[48px] px-5 py-3 rounded-xl bg-[#C8A66A] text-[#101010] font-bold text-sm inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#F5F2EC]',
+                                  children: 'بازگشت به فروشگاه',
                                 }),
                                 (0, v.jsxs)(`button`, {
                                   type: `button`,

@@ -33,4 +33,33 @@ await test('09121234567', true);
 await test('+989121234567', true);
 await test('۰۹۱۲۱۲۳۴۵۶۷', true);
 await test('09129999999', false);
-console.log('OK: 4 client checkout auth/phone-matching checks passed');
+
+const storage = new Map();
+const cartSource = fs.readFileSync(path.resolve(folder, '../../public_html/assets/storefront-cart.js'), 'utf8');
+const loadCart = () => {
+  const ctx = {
+    window: {},
+    sessionStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key),
+    },
+  };
+  vm.runInNewContext(cartSource, ctx);
+  return ctx.window.GymStorefrontCart;
+};
+
+const order = { orderId: 'ordered-id', items: [{ productId: 'ordered-product', qty: 1 }] };
+const cart = [{ productId: 'ordered-product', quantity: 1 }];
+const initialCart = loadCart();
+assert.equal(initialCart.canRetry(order, cart), false);
+initialCart.recordCheckout(order.orderId, order.items);
+const returnedCart = loadCart();
+assert.equal(returnedCart.canRetry(order, cart), true);
+assert.equal(returnedCart.canRetry(order, []), false);
+assert.equal(returnedCart.canRetry(order, [{ ...cart[0], quantity: 2 }]), false);
+assert.equal(returnedCart.canRetry({ ...order, orderId: 'historical-order' }, cart), false);
+assert.equal(returnedCart.canRetry({ ...order, items: [{ productId: 'different-product', qty: 1 }] }, cart), false);
+assert.equal(returnedCart.completeCheckout(order.orderId), returnedCart.fingerprint(cart));
+assert.equal(returnedCart.canRetry(order, cart), false);
+console.log('OK: client checkout phone matching, payment retry and cart completion checks passed');

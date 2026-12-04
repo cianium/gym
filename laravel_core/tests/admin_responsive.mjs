@@ -18,5 +18,5 @@ assert.ok(admin.includes('ref:dragRef,...b,...x,style:{touchAction:`none`}'));
 assert.ok(admin.includes('touchAction:`pan-y`'));
 assert.ok(!admin.includes('children:`ARASH LUXURY`'));
 assert.ok(!admin.includes('children:`ARASH KAZEMI`'));
-assert.ok(shell.includes('ux-overrides.css?v=20261204-portal1'));
+assert.ok(shell.includes('ux-overrides.css?v=20261204-portal2'));
 console.log('Admin responsive structure regression checks passed');

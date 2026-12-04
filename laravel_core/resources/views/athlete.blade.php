@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/assets/athlete-portal.css?v=1">
     <script defer src="/assets/saved-posts.js?v=1"></script>
     <script defer src="/assets/order-download.js?v=1"></script>
-    <script defer src="/assets/athlete-portal.js?v=1"></script>
+    <script defer src="/assets/athlete-portal.js?v=2"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">رفتن به محتوای پنل</a>

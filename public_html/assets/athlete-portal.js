@@ -17,6 +17,7 @@
   };
   const bookingStatuses = { requested: 'در انتظار تأیید', confirmed: 'تأییدشده', cancelled: 'لغوشده', completed: 'انجام‌شده' };
   const sections = new Set(['profile', 'training', 'orders', 'appointments', 'messages', 'saved']);
+  const refreshOnOpen = new Set(['orders', 'appointments', 'messages', 'saved']);
   const loaded = new Set();
   const loading = new Set();
   let athlete;
@@ -63,6 +64,7 @@
   const resultUrl = id => '/payment/result?orderId=' + encodeURIComponent(id);
 
   async function request(path, { method = 'GET', body } = {}) {
+    const requestAthlete = path.startsWith('athlete/') ? athlete : null;
     let response;
     try {
       response = await fetch('/api/v1/' + path, {
@@ -77,6 +79,9 @@
       throw new Error('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
     }
     const data = await response.json().catch(() => ({}));
+    if (requestAthlete && athlete !== requestAthlete) {
+      throw new Error('نشست شما پایان یافته است. دوباره وارد شوید.');
+    }
     if (!response.ok) {
       const fieldError = Object.values(data.errors || {}).flat().find(message => typeof message === 'string' && !message.startsWith('validation.'));
       const error = new Error(data.error || fieldError || (response.status === 429
@@ -109,6 +114,17 @@
   }
 
   function showGuest(message = '') {
+    if (athlete) {
+      for (const id of ['welcome', 'profile-name', 'profile-phone', 'profile-email', 'profile-verification',
+        'verify-number', 'plans', 'progress-history', 'order-list', 'booking-list', 'available-slots', 'conversation', 'saved-list']) {
+        byId(id).replaceChildren();
+      }
+      for (const form of document.querySelectorAll('#dashboard form')) form.reset();
+      byId('progress-form').elements.training_plan_id.replaceChildren();
+      byId('progress-form').elements.session_day.replaceChildren();
+      byId('appointment-note').value = '';
+      plans = [];
+    }
     athlete = null;
     csrf = '';
     loaded.clear();
@@ -178,14 +194,15 @@
       if (!byId('guest').hidden) document.querySelector('[data-login]').href = '/athlete/login?tab=' + encodeURIComponent(activeTab());
       return;
     }
-    selected = activeTab();
+    const next = activeTab();
+    if (next !== selected && refreshOnOpen.has(next)) loaded.delete(next);
+    selected = next;
     for (const section of sections) byId(section).hidden = selected !== section;
     document.querySelectorAll('.section-nav a').forEach(anchor => {
       if (anchor.hash === '#' + selected) anchor.setAttribute('aria-current', 'page');
       else anchor.removeAttribute('aria-current');
     });
     if (focus && sections.has(location.hash.slice(1))) byId(selected).querySelector('h2').focus();
-    if (selected === 'saved') loaded.delete('saved');
     if (!loaded.has(selected)) refresh(selected);
   }
 
@@ -441,6 +458,9 @@
     location.replace('/athlete');
   });
   window.addEventListener('hashchange', () => activate(true));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && athlete && selected === 'messages') refresh('messages');
+  });
   for (const key of Object.keys(loaders)) byId(key).querySelector('[data-refresh]').onclick = () => refresh(key);
 
   function pageOrders(offset) {

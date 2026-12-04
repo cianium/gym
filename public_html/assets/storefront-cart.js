@@ -34,6 +34,12 @@
       checkout = { orderId, fingerprint: fingerprint(items) };
       write(checkoutKey, checkout);
     },
+    canRetry(order, cart) {
+      const current = checkout ?? read(checkoutKey);
+      return Boolean(cart.length && current?.orderId === order.orderId
+        && current.fingerprint === fingerprint(cart)
+        && current.fingerprint === fingerprint(order.items));
+    },
     completeCheckout(orderId) {
       const current = checkout ?? read(checkoutKey);
       if (current?.orderId !== orderId) return null;
