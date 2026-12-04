@@ -3,7 +3,7 @@
 declare(strict_types=1);
 $root = dirname(__DIR__);
 $errors = []; $warnings = [];
-$required = ['ctype','curl','fileinfo','filter','gd','hash','json','mbstring','openssl','pdo','session','tokenizer','xml','dom'];
+$required = ['ctype','curl','fileinfo','filter','gd','hash','iconv','json','mbstring','openssl','pdo','session','tokenizer','xml','dom'];
 if (PHP_VERSION_ID < 80300) $errors[] = 'PHP 8.3 or newer is required';
 foreach ($required as $extension) if (!extension_loaded($extension)) $errors[] = "Missing PHP extension: $extension";
 if (!extension_loaded('pdo_mysql')) $errors[] = 'Missing pdo_mysql (required for MySQL deployment)';

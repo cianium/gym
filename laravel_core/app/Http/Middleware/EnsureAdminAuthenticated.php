@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\Auth\AdminAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,7 +15,7 @@ class EnsureAdminAuthenticated
     {
         $user = $request->user();
 
-        if (! $user || $user->role !== 'admin') {
+        if (! AdminAccess::verified($user, $request)) {
             return response()->json([
                 'error' => 'احراز هویت مدیریت الزامی است. لطفاً ابتدا وارد حساب مدیریت شوید.',
                 'code' => 'UNAUTHENTICATED',

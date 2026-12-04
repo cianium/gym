@@ -37,8 +37,8 @@ use RuntimeException;
 
 class SystemMaintenanceController
 {
-    public const RELEASE_VERSION = '2.3.2';
-    public const SCHEMA_VERSION = '2026_11_22_000001';
+    public const RELEASE_VERSION = '2.4.0-rc.1';
+    public const SCHEMA_VERSION = '2026_12_03_000001';
     // Retain the signed 2.2.0 payload envelope for backwards-compatible imports.
     public const BACKUP_FORMAT = 'white-label-fitness-backup-v2.2.0';
 
@@ -165,7 +165,7 @@ class SystemMaintenanceController
         $version = (string) ($backup['releaseVersion'] ?? '');
         $data = $backup['data'] ?? null;
 
-        if ($format !== self::BACKUP_FORMAT || ! in_array($version, ['2.2.0', '2.3.1', self::RELEASE_VERSION], true) || ! is_array($data)) {
+        if ($format !== self::BACKUP_FORMAT || ! in_array($version, ['2.2.0', '2.3.1', '2.3.2', self::RELEASE_VERSION], true) || ! is_array($data)) {
             return response()->json([
                 'error' => 'ساختار یا نسخه فایل پشتیبان معتبر یا سازگار نیست.',
                 'code' => 'INVALID_BACKUP_FORMAT',
@@ -505,7 +505,7 @@ class SystemMaintenanceController
             'brandSettings' => $brand ? $brand->toArray() : null,
             // Signed backups contain credential hashes and personally identifying
             // data: encrypt downloaded JSON using a trusted encrypted vault.
-            'users' => User::all()->makeVisible(['password', 'totp_secret', 'remember_token'])->toArray(),
+            'users' => User::all()->makeVisible(['password', 'totp_secret', 'totp_last_step', 'remember_token'])->toArray(),
             'trainingPlans' => Schema::hasTable('training_plans') ? TrainingPlan::all()->toArray() : [],
             'trainingProgress' => Schema::hasTable('training_progress') ? TrainingProgress::all()->toArray() : [],
             'consultationSlots' => Schema::hasTable('coach_appointment_slots') ? CoachAppointmentSlot::all()->toArray() : [],

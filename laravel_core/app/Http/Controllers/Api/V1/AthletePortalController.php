@@ -12,33 +12,10 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 
 class AthletePortalController
 {
-    public function login(Request $request): JsonResponse
-    {
-        $data = $request->validate(['identifier' => ['required', 'string', 'max:255'], 'password' => ['required', 'string', 'max:255']]);
-        $identifier = trim($data['identifier']);
-        $phone = strtr($identifier, ['۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9','٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9']);
-        if (str_starts_with($phone, '+98')) $phone = '0'.substr($phone, 3);
-        if (str_starts_with($phone, '0098')) $phone = '0'.substr($phone, 4);
-        $isPhone = (bool) preg_match('/^09[0-9]{9}$/D', $phone);
-        if (! $isPhone && ! filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
-            return response()->json(['error' => 'اطلاعات ورود نامعتبر است.'], 401);
-        }
-        $user = User::where('role', 'athlete')
-            ->where($isPhone ? 'phone' : 'email', $isPhone ? $phone : strtolower($identifier))->first();
-        if (! $user || ! $user->password || ! Hash::check($data['password'], $user->password)) {
-            return response()->json(['error' => 'اطلاعات ورود نامعتبر است.'], 401);
-        }
-        Auth::login($user);
-        $request->session()->regenerate();
-        $user->forceFill(['last_login_at' => now()])->save();
-        return response()->json(['authenticated' => true, 'csrfToken' => $request->session()->token(), 'athlete' => ['id' => $user->id, 'name' => $user->name]]);
-    }
-
     public function me(Request $request): JsonResponse
     {
         $user = $request->user();

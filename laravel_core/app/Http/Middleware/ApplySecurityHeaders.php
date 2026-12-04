@@ -48,7 +48,7 @@ final class ApplySecurityHeaders
             $response->headers->set('Pragma', 'no-cache');
             $response->headers->set('Expires', '0');
         }
-        if ($request->is('admin', 'admin/*', 'coach/athletes', 'coach/schedule')) {
+        if ($request->is('admin', 'admin/*', 'athlete/login', 'athlete/register', 'coach/athletes', 'coach/schedule')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
         // Do not introduce an untested CSP that could break the compiled SPA.

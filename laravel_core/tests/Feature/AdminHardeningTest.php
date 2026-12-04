@@ -28,6 +28,9 @@ class AdminHardeningTest extends TestCase
         $this->postJson('/api/v1/auth/admin/login', [
             'username' => $admin->email,
             'password' => 'SyntheticPassword123!',
+        ])->assertOk()->assertJsonPath('stage', 'verify');
+        $this->postJson('/api/v1/auth/admin/authenticator', [
+            'code' => (new \PragmaRX\Google2FA\Google2FA)->getCurrentOtp($admin->totp_secret),
         ])->assertOk()->assertJsonPath('authenticated', true);
 
         $this->getJson('/api/v1/bootstrap')->assertOk()
@@ -43,7 +46,7 @@ class AdminHardeningTest extends TestCase
             'email' => 'qa-owner@example.test', 'phone' => '09120000432',
             'role' => 'admin', 'password' => 'SyntheticPassword123!',
         ]);
-        $this->actingAs($admin);
+        $this->actingAsAdmin($admin);
         return $admin;
     }
 

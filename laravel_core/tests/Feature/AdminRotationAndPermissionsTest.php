@@ -25,7 +25,7 @@ class AdminRotationAndPermissionsTest extends TestCase
             'name' => 'QA admin', 'email' => 'qa-admin@example.test', 'phone' => '09120000991',
             'role' => 'admin', 'password' => 'OldTestPassword123!', 'must_change_password' => true,
         ]);
-        $this->actingAs($admin)->getJson('/api/v1/admin/products')
+        $this->actingAsAdmin($admin)->getJson('/api/v1/admin/products')
             ->assertForbidden()->assertJsonPath('code', 'PASSWORD_CHANGE_REQUIRED');
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('mustChangePassword', true);
         $resource = new BootstrapResource([
@@ -42,7 +42,32 @@ class AdminRotationAndPermissionsTest extends TestCase
         ])->assertOk();
         $this->assertFalse($admin->fresh()->must_change_password);
         $this->assertTrue(app(OrderPolicy::class)->view($admin->fresh(), $order));
-        $this->actingAs($admin->fresh())->getJson('/api/v1/admin/products')->assertOk();
+        $this->actingAsAdmin($admin->fresh())->getJson('/api/v1/admin/products')->assertOk();
+    }
+
+    public function test_password_rotation_rejects_passwords_over_bcrypt_byte_limit(): void
+    {
+        $this->withoutMiddleware(VerifyAdminCsrfToken::class);
+        $admin = User::create([
+            'name' => 'Rotation limit QA', 'email' => 'rotation-limit@example.test',
+            'phone' => '09120000992', 'role' => 'admin', 'password' => 'OldTestPassword123!',
+        ]);
+        $this->actingAsAdmin($admin);
+        $original = $admin->fresh()->password;
+
+        foreach ([str_repeat('a', 73), str_repeat('آ', 37)] as $tooLong) {
+            $this->postJson('/api/v1/auth/admin/password', [
+                'currentPassword' => 'OldTestPassword123!',
+                'newPassword' => $tooLong,
+            ])->assertUnprocessable()->assertJsonValidationErrors('newPassword');
+            $this->assertSame($original, $admin->fresh()->password);
+        }
+
+        $this->postJson('/api/v1/auth/admin/password', [
+            'currentPassword' => 'OldTestPassword123!',
+            'newPassword' => str_repeat('a', 71).'1',
+        ])->assertOk();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check(str_repeat('a', 71).'1', $admin->fresh()->password));
     }
 
     public function test_public_qr_camera_is_same_origin_only_and_protected_surfaces_deny_it(): void

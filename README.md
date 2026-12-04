@@ -9,7 +9,7 @@
 
 From the first consultation to the next personal best — one connected experience for athletes, coaches, and the business behind them.
 
-[![Release](https://img.shields.io/badge/RELEASE-2.3.2-D6AD62?style=for-the-badge&labelColor=171A1B)](docs/release/RELEASE_2_3_2_FA.md)
+[![Release](https://img.shields.io/badge/RELEASE-2.4.0--rc.1-D6AD62?style=for-the-badge&labelColor=171A1B)](docs/release/RELEASE_2_4_0_RC1_FA.md)
 [![Status](https://img.shields.io/badge/STATUS-STAGING-D6AD62?style=for-the-badge&labelColor=171A1B)](#release-confidence)
 [![CI](https://img.shields.io/github/actions/workflow/status/cianium/gym/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=171A1B)](https://github.com/cianium/gym/actions/workflows/ci.yml)
 
@@ -90,7 +90,7 @@ This repository has **two distinct engineering tracks**. The current default bra
 
 | Track | Branch | Purpose |
 | :--- | :--- | :--- |
-| **Current application · 2.3.2** | [`main`](https://github.com/cianium/gym/tree/main) | Laravel application and compiled frontend |
+| **Laravel release candidate · 2.4.0-rc.1** | [`v2.4.0-rc.1`](https://github.com/cianium/gym/tree/v2.4.0-rc.1) | Laravel application and compiled frontend |
 | **Next-generation foundation** | [`migration/fta-v3-foundation`](https://github.com/cianium/gym/tree/migration/fta-v3-foundation) | NestJS / Next.js migration work |
 | **FTA static preview** | [`demo/fta-pages`](https://github.com/cianium/gym/tree/demo/fta-pages) | Browser-only GitHub Pages publishing tree |
 | **Original UI preview** | [`demo/original-ui-static`](https://github.com/cianium/gym/tree/demo/original-ui-static) | Original interface preview branch |
@@ -139,7 +139,7 @@ flowchart TB
 | **Commerce** | Zarinpal · Bank Saman (SEP) integration paths |
 | **Communications** | MeliPayamak SMS integration · private messages |
 | **Testing** | PHPUnit · PHP/JavaScript syntax · route and checkout checks · MySQL CI |
-| **Hosting** | Split public root · cPanel/shared hosting target for 2.3.2 |
+| **Hosting** | Split public root · cPanel/shared hosting and dedicated VPS |
 
 <details>
 <summary><strong>Repository anatomy</strong></summary>
@@ -218,7 +218,7 @@ Keep application keys, database credentials, payment credentials, SMS credential
 
 ## Quick start
 
-The following applies to the Laravel 2.3.2 branch, not the migration branch.
+These steps apply to the Laravel release.
 
 **Prerequisites:** Composer 2, the PHP version/extensions required by [composer.json](laravel_core/composer.json), MySQL or MariaDB, and an isolated local/staging database. Configure the web server to expose only `public_html/`.
 
@@ -261,7 +261,7 @@ The [CI workflow](.github/workflows/ci.yml) also defines a MySQL PHPUnit suite. 
 - [ ] Complete provider, restore, device and end-to-end staging verification before release.
 
 > [!WARNING]
-> **2.3.2 is a staging candidate, not production-approved.** Do not run destructive test suites against real data or connect real payment traffic until the release gates are cleared.
+> **2.4.0-rc.1 is a staging release.** Run the production acceptance checks for SMS, bank callbacks, backup and restore, and the target browsers before deploying to the live site.
 
 See the [deployment guide](docs/deployment/README.md) and [staging procedure](docs/release/STAGING_TEST_AND_DEPLOY_FA.md).
 
@@ -306,6 +306,7 @@ The [repository audit](docs/release/REPOSITORY_AUDIT_2026-11-22_FA.md) records s
 | :--- | :--- |
 | [Repository audit · FA](docs/release/REPOSITORY_AUDIT_2026-11-22_FA.md) | Findings, corrections and test evidence |
 | [Final QA report · FA](docs/release/FINAL_QA_REPORT_FA.md) | Release readiness and limitations |
+| [Release 2.4.0-rc.1 · FA](docs/release/RELEASE_2_4_0_RC1_FA.md) | Authentication, mobile administration, and upgrade checks |
 | [Release 2.3.2 · FA](docs/release/RELEASE_2_3_2_FA.md) | Release scope |
 | [Implementation status · FA](docs/release/IMPLEMENTATION_STATUS_FA.md) | Capability status |
 | [Security & UI changes · FA](docs/release/CHANGES_SECURITY_UI_FA.md) | Security and interface changes |
@@ -320,7 +321,7 @@ The [repository audit](docs/release/REPOSITORY_AUDIT_2026-11-22_FA.md) records s
 
 مدیریت ورزشکاران، برنامه تمرینی، ثبت پیشرفت، رزرو مشاوره، پیام خصوصی، فروش محصولات، پرداخت، دسترسی به فایل‌های دیجیتال، مدیریت محتوا و نگهداری سیستم از قابلیت‌های نسخه فعلی هستند.
 
-شاخه اصلی شامل نسخه Laravel 2.3.2 است و هنوز تأیید انتشار عملیاتی ندارد. بازطراحی FTA v3 و نسخه‌های نمایشی مستقل در شاخه‌های جداگانه توسعه می‌یابند. جزئیات فنی و وضعیت تست‌ها در مستندات فارسی بالا قابل مشاهده است.
+نسخهٔ آزمایشی Laravel با تگ 2.4.0-rc.1 مشخص شده است. بازطراحی FTA v3 و نسخه‌های نمایشی مستقل در شاخه‌های جداگانه توسعه می‌یابند. جزئیات فنی و وضعیت تست‌ها در مستندات فارسی بالا قابل مشاهده است.
 
 </details>
 
