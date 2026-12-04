@@ -18,4 +18,9 @@ class AuditLog extends Model
         'details',
         'created_at',
     ];
+
+    protected function casts(): array
+    {
+        return ['created_at' => 'datetime'];
+    }
 }

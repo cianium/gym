@@ -65,7 +65,9 @@ jobs:
         run: node --experimental-vm-modules --no-warnings laravel_core/tests/frontend_syntax.mjs
 
       - name: Admin responsive structure checks
-        run: node laravel_core/tests/admin_responsive.mjs
+        run: |
+          node laravel_core/tests/admin_responsive.mjs
+          node laravel_core/tests/admin_workflow_regressions.mjs
 
       - name: Install Composer dependencies
         run: composer install --working-dir=laravel_core --no-interaction --prefer-dist --no-progress

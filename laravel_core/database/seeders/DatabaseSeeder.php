@@ -57,7 +57,6 @@ class DatabaseSeeder extends Seeder
         Product::updateOrCreate(
             ['id' => 'prod-digital-hypertrophy'],
             [
-                'slug' => 'pro-hypertrophy-12w',
                 'type' => 'digital',
                 'title' => 'پروتکل ۱۲ هفته‌ای هایپرتروفی پیشرفته',
                 'subtitle' => 'برنامه جامع دوره‌بندی‌شده با دفترچه ثبت رکورد و راهنمای تغذیه',

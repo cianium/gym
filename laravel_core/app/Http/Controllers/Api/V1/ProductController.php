@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Models\AuditLog;
 use App\Models\OrderItem;
+use App\Models\DigitalEntitlement;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,19 +42,19 @@ class ProductController
             'title' => ['required', 'string', 'min:2', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:255'],
             'price' => ['required', 'integer', 'min:0'],
-            'discountPrice' => ['nullable', 'integer', 'min:0'],
+            'discountPrice' => ['nullable', 'integer', 'min:0', 'lte:price'],
             'description' => ['nullable', 'string'],
             'features' => ['nullable', 'array'],
             'visualPreset' => ['nullable', 'string', 'max:48'],
-            'customImageUrl' => ['nullable', 'string', 'max:2048'],
+            'customImageUrl' => ['nullable', 'string', 'max:500'],
             'status' => ['nullable', 'in:published,draft,archived'],
             'level' => ['nullable', 'string', 'max:80'],
             'duration' => ['nullable', 'string', 'max:80'],
             'fileFormat' => ['nullable', 'string', 'max:120'],
             'fileSize' => ['nullable', 'string', 'max:48'],
             'modules' => ['nullable', 'array'],
-            'stock' => ['nullable', 'integer', 'min:0'],
-            'sku' => ['nullable', 'string', 'max:64'],
+            'stock' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            'sku' => ['nullable', 'string', 'max:60'],
             'material' => ['nullable', 'string', 'max:255'],
             'shippingEstimate' => ['nullable', 'string', 'max:255'],
         ]);
@@ -69,6 +70,16 @@ class ProductController
         $productId = $routeId ?: (string) ($validated['id'] ?? ('prod-' . time() . '-' . random_int(100, 999)));
 
         $product = DB::transaction(function () use ($productId, $validated, $customImageUrl, $request) {
+            $existing = Product::whereKey($productId)->lockForUpdate()->first();
+            if ($existing) {
+                $reserved = (int) $existing->reserved_stock;
+                if ($validated['type'] !== $existing->type && ($reserved > 0 || OrderItem::where('product_id', $productId)->exists() || DigitalEntitlement::where('product_id', $productId)->exists())) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['type' => 'نوع محصول دارای سابقه خرید یا رزرو قابل تغییر نیست.']);
+                }
+                if ($reserved > 0 && (! isset($validated['stock']) || (int) $validated['stock'] < $reserved)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['stock' => 'موجودی نمی‌تواند کمتر از تعداد رزروشده باشد.']);
+                }
+            }
             $saved = Product::updateOrCreate(
                 ['id' => $productId],
                 [
@@ -128,7 +139,9 @@ class ProductController
         }
 
         $result = DB::transaction(function () use ($product, $id, $request) {
-            $hasOrderHistory = OrderItem::where('product_id', $id)->exists();
+            $product = Product::whereKey($id)->lockForUpdate()->firstOrFail();
+            $hasOrderHistory = (int) $product->reserved_stock > 0 || OrderItem::where('product_id', $id)->exists()
+                || DigitalEntitlement::where('product_id', $id)->exists();
             if ($hasOrderHistory) {
                 $product->update([
                     'status' => 'archived',
