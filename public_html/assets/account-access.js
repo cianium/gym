@@ -54,6 +54,9 @@
 
   function mountCustomer(host, { initialPhone = '', initialName = '', checkout = false, onDone }) {
     host.classList.add('gym-customer-access');
+    const pageMode = host.dataset.accessMode;
+    const standalone = !checkout && (pageMode === 'customer-login' || pageMode === 'customer-register');
+    const stageLabel = standalone ? host.closest('.gym-access-card')?.querySelector('[data-customer-stage]') : null;
     host.innerHTML = `
       <form data-phone-step>
         <label>شماره موبایل
@@ -119,6 +122,9 @@
 
     function showStep(step) {
       for (const form of steps) form.hidden = form !== step;
+      if (stageLabel) {
+        stageLabel.textContent = step === phoneStep ? 'شماره موبایل' : step === codeStep ? 'تأیید شماره موبایل' : 'تکمیل اطلاعات حساب جدید';
+      }
       step.querySelector('input').focus();
     }
 
@@ -182,6 +188,7 @@
     const enrollment = card.querySelector('[data-admin-enrollment]');
     const secret = card.querySelector('[data-admin-secret]');
     const status = stateFor(card);
+    const stageLabel = card.querySelector('[data-admin-stage]');
     let csrf = '';
 
     form.onsubmit = protect(form.querySelector('[type="submit"]'), status, async () => {
@@ -206,14 +213,30 @@
         card.querySelector('[data-admin-qr]').src = result.qr;
         secret.value = result.manualKey;
       }
-      description.textContent = result.stage === 'enroll' ? 'راه‌اندازی تأیید دومرحله‌ای' : 'کد فعلی برنامهٔ Google Authenticator را وارد کنید.';
+      if (stageLabel) stageLabel.textContent = 'مرحلهٔ ۲ از ۲ · تأیید دومرحله‌ای';
+      description.textContent = result.stage === 'enroll' ? 'برای فعال‌سازی حساب، ابتدا Authenticator را راه‌اندازی کنید.' : 'کد فعلی برنامهٔ Google Authenticator را وارد کنید.';
       challenge.hidden = false;
       status.status('');
       if (result.stage === 'verify') challenge.elements.code.focus();
+      else if (stageLabel) stageLabel.focus();
     });
 
     challenge.onsubmit = protect(challenge.querySelector('[type="submit"]'), status, async () => {
-      await api('auth/admin/authenticator', { code: challenge.elements.code.value }, csrf);
+      try {
+        await api('auth/admin/authenticator', { code: challenge.elements.code.value }, csrf);
+      } catch (error) {
+        if (error.code === 'ADMIN_CHALLENGE_EXPIRED') {
+          secret.value = '';
+          card.querySelector('[data-admin-qr]').removeAttribute('src');
+          enrollment.hidden = true;
+          challenge.elements.code.value = '';
+          challenge.elements.code.disabled = true;
+          challenge.querySelector('[type="submit"]').hidden = true;
+        } else {
+          challenge.elements.code.select();
+        }
+        throw error;
+      }
       secret.value = '';
       card.querySelector('[data-admin-qr]').removeAttribute('src');
       challenge.reset();
