@@ -43,4 +43,37 @@ if ($webResponse->getStatusCode() !== 200
 $kernel->terminate($webRequest, $webResponse);
 $tested++;
 echo "PASS: dynamic SPA HTML injects secure checkout gate and cache-busted bundle\n";
+foreach (['/admin/login', '/admin/register', '/athlete/login', '/athlete/register'] as $path) {
+    $request = \Illuminate\Http\Request::create($path, 'GET');
+    $response = $kernel->handle($request);
+    $html = (string) $response->getContent();
+    $admin = str_starts_with($path, '/admin/');
+    $register = str_ends_with($path, '/register');
+    $valid = $response->getStatusCode() === 200
+        && str_contains((string) $response->headers->get('Cache-Control'), 'no-store')
+        && str_contains($html, 'dir="rtl"')
+        && str_contains($html, '/assets/account-access.js?v=4')
+        && str_contains($html, '/assets/account-access.css?v=4');
+    if ($admin) {
+        $valid = $valid
+            && str_contains($html, 'method="post" data-admin-start hidden')
+            && str_contains($html, 'method="post" data-admin-code hidden')
+            && str_contains($html, 'name="username"')
+            && str_contains($html, 'name="password"')
+            && str_contains($html, 'name="code"')
+            && (str_contains($html, 'name="license"') === $register)
+            && (str_contains($html, 'name="contact"') === $register);
+    } else {
+        $valid = $valid && str_contains($html, 'data-customer-access')
+            && ! str_contains($html, 'name="password"')
+            && ! str_contains($html, 'name="license"');
+    }
+    if (! $valid) {
+        fwrite(STDERR, "FAIL: authentication page contract {$path}\n");
+        exit(1);
+    }
+    $kernel->terminate($request, $response);
+    $tested++;
+    echo "PASS: authentication page contract {$path}\n";
+}
 echo "OK: {$tested} HTTP route/HTML checks validated without database\n";
