@@ -87,9 +87,9 @@
     host.innerHTML = `
       <form method="post" data-phone-step>
         <label>شماره موبایل
-          <input name="phone" type="tel" dir="ltr" autocomplete="tel" maxlength="32" placeholder="09123456789" aria-describedby="gym-phone-hint" required>
+          <input name="phone" type="tel" dir="ltr" autocomplete="tel" maxlength="32" placeholder="09123456789" required>
         </label>
-        <small id="gym-phone-hint">شماره موبایل ایران، با ۰۹ یا ‎+۹۸</small>
+        <small>شماره موبایل ایران، با ۰۹ یا ‎+۹۸</small>
         <button type="submit" class="gym-access-primary">دریافت کد پیامکی</button>
       </form>
       <form method="post" data-code-step hidden>
@@ -161,6 +161,7 @@
 
     async function sendCode() {
       if (phone === lastRequestedPhone && Date.now() < retryAt) {
+        csrf ||= (await api('auth/session')).csrfToken;
         host.querySelector('[data-mobile]').textContent = phone;
         state.status('اگر کد قبلی هنوز معتبر است، همان را وارد کنید.');
         showStep(codeStep);
@@ -215,6 +216,7 @@
       if (!result.csrfToken || (!result.requiresProfile && result.authenticated !== true)) throw new Error('پاسخ تأیید حساب معتبر نیست.');
       csrf = result.csrfToken;
       if (result.requiresProfile) {
+        lastRequestedPhone = '';
         state.status('');
         showStep(profileStep);
       } else {
@@ -226,7 +228,13 @@
       names.firstName = names.firstName.trim();
       names.lastName = names.lastName.trim();
       if (!names.firstName || !names.lastName) throw new Error('نام و نام خانوادگی را کامل وارد کنید.');
-      const result = await api('athlete/signin/profile', names, csrf);
+      let result;
+      try {
+        result = await api('athlete/signin/profile', names, csrf);
+      } catch (error) {
+        if (error.status === 419) { csrf = ''; showStep(phoneStep); }
+        throw error;
+      }
       if (result.authenticated !== true) throw new Error('پاسخ تأیید حساب معتبر نیست.');
       await onDone(result);
     });
