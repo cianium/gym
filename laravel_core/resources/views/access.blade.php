@@ -13,8 +13,8 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#101010">
     <title>{{ $title }} | Gym</title>
-    <link rel="stylesheet" href="/assets/account-access.css?v=1">
-    <script defer src="/assets/account-access.js?v=3"></script>
+    <link rel="stylesheet" href="/assets/account-access.css?v=4">
+    <script defer src="/assets/account-access.js?v=4"></script>
 </head>
 <body class="gym-access-page">
 <main class="gym-access-shell">
@@ -24,11 +24,14 @@
     </nav>
 
     <section class="gym-access-card" aria-labelledby="access-title">
-        <h1 id="access-title">{{ $title }}</h1>
+        <div class="gym-access-heading">
+            <span class="gym-access-kicker">{{ $admin ? 'پنل مدیریت' : 'حساب ورزشکار' }}</span>
+            <h1 id="access-title">{{ $title }}</h1>
+        </div>
         @if ($admin)
             <p data-admin-stage tabindex="-1" aria-live="polite">مرحلهٔ ۱ از ۲ · {{ $register ? 'اطلاعات ثبت‌نام' : 'اطلاعات ورود' }}</p>
             <p data-admin-description>{{ $register ? 'نام کاربری، شماره موبایل یا ایمیل، لایسنس و رمز عبور خود را وارد کنید.' : 'نام کاربری و رمز عبور خود را وارد کنید. در مرحلهٔ بعد کد شش‌رقمی لازم است.' }}</p>
-            <form data-admin-start>
+            <form method="post" data-admin-start hidden>
                 @if ($register)
                     <label>نام کاربری
                         <input name="username" required dir="ltr" autocomplete="username" minlength="3" maxlength="40"
@@ -36,42 +39,51 @@
                     </label>
                     <small id="username-hint">۳ تا ۴۰ نویسه. با حرف انگلیسی آغاز کنید.</small>
                     <label>شماره موبایل یا ایمیل
-                        <input name="contact" required dir="ltr" maxlength="190" autocapitalize="none" spellcheck="false">
+                        <input name="contact" required dir="ltr" maxlength="190" placeholder="09123456789 / name@example.com" autocapitalize="none" spellcheck="false">
                     </label>
                     <label>کلید لایسنس
-                        <input name="license" type="password" dir="ltr" required maxlength="64" autocomplete="off" spellcheck="false">
+                        <input name="license" type="password" dir="ltr" required minlength="64" maxlength="64" pattern="[a-fA-F0-9]{64}" autocomplete="off" spellcheck="false">
                     </label>
-                    <label>رمز عبور
-                        <input name="password" type="password" dir="ltr" required minlength="12" maxlength="72"
-                            autocomplete="new-password" aria-describedby="password-hint">
-                    </label>
+                    <div class="gym-access-password">
+                        <label>رمز عبور
+                            <input name="password" type="password" dir="ltr" required minlength="12" maxlength="72"
+                                autocomplete="new-password" aria-describedby="password-hint">
+                        </label>
+                        <button type="button" class="gym-access-reveal" data-toggle-password="password" aria-label="نمایش یا پنهان کردن رمز عبور" aria-pressed="false">نمایش</button>
+                    </div>
                     <small id="password-hint">حداقل ۱۲ نویسه، شامل حرف و عدد.</small>
-                    <label>تکرار رمز عبور
-                        <input name="password_confirmation" type="password" dir="ltr" required minlength="12" maxlength="72" autocomplete="new-password">
-                    </label>
+                    <div class="gym-access-password">
+                        <label>تکرار رمز عبور
+                            <input name="password_confirmation" type="password" dir="ltr" required minlength="12" maxlength="72" autocomplete="new-password">
+                        </label>
+                        <button type="button" class="gym-access-reveal" data-toggle-password="password_confirmation" aria-label="نمایش یا پنهان کردن تکرار رمز عبور" aria-pressed="false">نمایش</button>
+                    </div>
                 @else
                     <label>نام کاربری
                         <input name="username" required dir="ltr" minlength="3" maxlength="40" autocomplete="username"
                             pattern="[a-zA-Z][a-zA-Z0-9_.\-]{2,39}" autocapitalize="none" spellcheck="false">
                     </label>
-                    <label>رمز عبور
-                        <input name="password" type="password" dir="ltr" required maxlength="255" autocomplete="current-password">
-                    </label>
+                    <div class="gym-access-password">
+                        <label>رمز عبور
+                            <input name="password" type="password" dir="ltr" required maxlength="255" autocomplete="current-password">
+                        </label>
+                        <button type="button" class="gym-access-reveal" data-toggle-password="password" aria-label="نمایش یا پنهان کردن رمز عبور" aria-pressed="false">نمایش</button>
+                    </div>
                 @endif
                 <button class="gym-access-primary" type="submit">{{ $register ? 'ادامه و راه‌اندازی تأیید دومرحله‌ای' : 'ادامه و وارد کردن کد تأیید' }}</button>
             </form>
 
-            <form data-admin-code hidden>
+            <form method="post" data-admin-code hidden>
                 <div data-admin-enrollment hidden class="gym-access-enrollment">
                     <p>در Google Authenticator یا برنامهٔ سازگار با TOTP، کد QR را اسکن کنید یا کلید زیر را دستی وارد کنید. سپس کد شش‌رقمی برنامه را بنویسید. حساب جدید فقط پس از تأیید کد فعال می‌شود.</p>
                     <img width="232" height="232" alt="کد QR فعال‌سازی Google Authenticator" data-admin-qr>
                     <label>کلید راه‌اندازی دستی
-                        <input dir="ltr" readonly autocomplete="off" data-admin-secret>
+                        <input dir="ltr" readonly autocomplete="off" autocapitalize="none" spellcheck="false" data-admin-secret>
                     </label>
                     <button type="button" class="gym-access-secondary" data-copy-secret>رونوشت کلید</button>
                 </div>
                 <label>کد ۶ رقمی Google Authenticator
-                    <input name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                    <input class="gym-access-otp" name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
                         pattern="[0-9۰-۹٠-٩]{6}" required>
                 </label>
                 <button class="gym-access-primary" type="submit">{{ $register ? 'فعال‌سازی حساب و ورود' : 'تأیید کد و ورود به پنل' }}</button>
@@ -89,11 +101,12 @@
             <div data-customer-access data-access-mode="{{ $mode }}"></div>
             <footer>
                 <a href="{{ $register ? '/athlete/login' : '/athlete/register' }}">{{ $register ? 'قبلاً ثبت‌نام کرده‌اید؟ ورود' : 'حساب ندارید؟ ثبت‌نام' }}</a>
-                <p><a href="/admin/login">ورود مدیر</a></p>
+                <a href="/admin/login" class="gym-access-role-link">ورود مدیر</a>
             </footer>
         @endif
         <noscript><p>برای ادامه، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
     </section>
+    <p class="gym-access-note">دسترسی امن به حساب GYM</p>
 </main>
 </body>
 </html>
