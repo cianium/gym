@@ -2,23 +2,23 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>جلسات مشاوره و پیام‌ها | ARASH Fitness</title>
+<title>جلسات مشاوره و پیام‌ها | GYM</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
-:root{color-scheme:dark;--bg:#0b1323;--panel:#162238;--border:#35445e;--text:#e8effb;--accent:#6ee7b7}
-*{box-sizing:border-box}body{margin:0;color:var(--text);background:radial-gradient(circle at 95% -10%,#194539,transparent 45%),var(--bg);font:15px Tahoma,Arial,sans-serif;line-height:1.8}
+:root{color-scheme:dark;--bg:#101013;--panel:#18181c;--border:#393940;--text:#f5f2ec;--accent:#ff824d}
+*{box-sizing:border-box}body{margin:0;color:var(--text);background:radial-gradient(circle at 95% -10%,#291a14,transparent 45%),var(--bg);font:15px Tahoma,Arial,sans-serif;line-height:1.8}
 main{max-width:1120px;margin:35px auto;padding:0 18px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{margin:12px 0 4px;font-size:27px}p{color:#cbd5e1}a{color:var(--accent)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+h1{margin:12px 0 4px;font-size:27px}p{color:#b4b4bd}a{color:var(--accent)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
 section{background:var(--panel);border:1px solid var(--border);padding:21px;border-radius:18px;margin:16px 0}
-label{display:block;margin:9px 0}input,select,textarea{font:inherit;width:100%;display:block;background:#0c1729;color:var(--text);border:1px solid #60708c;border-radius:10px;padding:10px;margin-top:4px}
-textarea{min-height:75px}button{font:inherit;background:var(--accent);color:#063b2c;border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:700;margin:4px 4px 4px 0}
-button.alt{background:#40536d;color:#fff}button.danger{background:#fecaca;color:#7f1d1d}button:disabled{opacity:.5;cursor:not-allowed}
-.item{background:#0c1729;border:1px solid var(--border);border-radius:11px;padding:12px;margin:9px 0;word-break:break-word}
-.muted{font-size:13px;color:#b0bed2}.pill{font-size:12px;background:#244a44;padding:3px 8px;border-radius:14px}#status{min-height:22px;color:#fcd34d}
-[hidden]{display:none!important}h2{font-size:18px;margin:0 0 12px}.messages{max-height:380px;overflow:auto}.bubble{padding:10px;border-radius:10px;margin:7px 0;background:#23354d}.bubble.coach{border-right:3px solid var(--accent)}
+label{display:block;margin:9px 0}input,select,textarea{font:inherit;width:100%;display:block;background:#131317;color:var(--text);border:1px solid #5a5a63;border-radius:10px;padding:10px;margin-top:4px}
+textarea{min-height:75px}button{font:inherit;background:var(--accent);color:#101013;border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:700;margin:4px 4px 4px 0}
+button.alt{background:#393940;color:#fff}button.danger{background:#fecaca;color:#7f1d1d}button:disabled{opacity:.5;cursor:not-allowed}
+.item{background:#131317;border:1px solid var(--border);border-radius:11px;padding:12px;margin:9px 0;word-break:break-word}
+.muted{font-size:13px;color:#b4b4bd}.pill{font-size:12px;background:#33241f;padding:3px 8px;border-radius:14px}#status{min-height:22px;color:#fcd34d}
+[hidden]{display:none!important}h2{font-size:18px;margin:0 0 12px}.messages{max-height:380px;overflow:auto}.bubble{padding:10px;border-radius:10px;margin:7px 0;background:#232329}.bubble.coach{border-right:3px solid var(--accent)}
 </style>
-</head>
-<body><main>
+<link rel="icon" href="/assets/gym-mark.svg"><meta name="application-name" content="GYM"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/assets/gym-brand.css?v=1"></head>
+<body class="gym-portal"><main><a class="gym-portal-brand" href="/"><img src="/assets/gym-logo-dark.svg" alt="GYM"></a>
 <header><div><h1>مدیریت جلسات مشاوره</h1><p>زمان‌های آزاد، درخواست‌های ورزشکاران و پیام‌های خصوصی</p></div><nav><a href="/admin">پنل اصلی</a> · <a href="/coach/athletes">برنامه‌های تمرینی</a></nav></header>
 <p id="status" role="status" aria-live="polite">بررسی دسترسی مدیر...</p>
 <section id="needAuth" hidden><h2>ورود مدیریت لازم است</h2><p>برای دیدن اطلاعات خصوصی ابتدا وارد پنل شوید.</p><a href="/admin">ورود به پنل</a></section>
@@ -35,7 +35,7 @@ button.alt{background:#40536d;color:#fff}button.danger{background:#fecaca;color:
 <section><h2>وضعیت اعلان‌های پیامکی</h2><p class="muted">موارد «نامشخص» باید از پنل سرویس‌دهنده بررسی شوند؛ ارسال دوباره خودکار انجام نمی‌شود.</p><div id="smsJobs"></div></section>
 <button type="button" class="alt" id="reload">تازه‌سازی اطلاعات</button>
 </div>
-</main>
+<footer class="gym-portal-footer">تمامی حقوق برای GYM محفوظ است.</footer></main>
 <script>
 'use strict';let csrf='';const $=id=>document.getElementById(id);const el=(tag,txt)=>{const n=document.createElement(tag);n.textContent=String(txt??'');return n};
 const state=(txt)=>{$('status').textContent=txt};
