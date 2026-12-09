@@ -1,7 +1,7 @@
 /* Production accessibility and resilience layer for the compiled SPA. */
 :root {
-  --focus-ring: #f5c96a;
-  --focus-offset: #101010;
+  --focus-ring: #ff9a65;
+  --focus-offset: #101013;
   --text-muted-accessible: #aaa7a1;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -161,7 +161,7 @@ video {
   max-inline-size: 42rem;
   margin-inline: auto;
   padding: 0.75rem 1rem;
-  border: 1px solid #f5c96a;
+  border: 1px solid #ff9a65;
   border-radius: 0.75rem;
   background: #2b2114;
   color: #fff8e7;
@@ -176,7 +176,7 @@ video {
 }
 
 /* Preview-only notice; does not replace original navigation or product layout. */
-.fta-preview-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid #494238;background:#1d1d1d;color:#d6b77d;font:12px/1.7 Vazirmatn,Tahoma,Arial,sans-serif}.fta-preview-banner a{color:#f5f2ec;text-decoration:underline;text-underline-offset:3px}.fta-preview-banner a:focus-visible{outline:2px solid #d6b77d;outline-offset:3px}
+.fta-preview-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid #393940;background:#232329;color:#ff824d;font:12px/1.7 Vazirmatn,Tahoma,Arial,sans-serif}.fta-preview-banner a{color:#f5f2ec;text-decoration:underline;text-underline-offset:3px}.fta-preview-banner a:focus-visible{outline:2px solid #ff824d;outline-offset:3px}
 
 /* RC4: contain the Admin Studio tools without changing the original storefront.
    Keep the actual Page Builder device width inside its own scroll container. */

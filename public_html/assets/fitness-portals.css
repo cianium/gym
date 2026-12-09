@@ -1,15 +1,15 @@
 
 /* Fitness portal accessibility and responsive refinement */
-:root{color-scheme:dark;--surface:#172438;--line:#40536b;--accent:#6ee7b7}
+:root{color-scheme:dark;--surface:#18181C;--line:#393940;--accent:#ff824d}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{line-height:1.7;min-height:100vh;background:radial-gradient(circle at 90% 0%,#1a3550 0%,transparent 34%),#0b1220}
+body{line-height:1.7;min-height:100vh;background:radial-gradient(circle at 90% 0%,#201816 0%,transparent 34%),#101013}
 main{width:min(100% - 24px,1100px);margin:24px auto;padding:clamp(12px,3vw,28px)}
 h1{font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.4}h2{line-height:1.5}
 section,article,fieldset{box-shadow:0 10px 32px #0002}
 button{min-height:44px;transition:filter .15s ease,transform .15s ease}
 button:hover:not(:disabled){filter:brightness(1.1)}button:active:not(:disabled){transform:translateY(1px)}
-:focus-visible{outline:3px solid #a7f3d0!important;outline-offset:3px}
+:focus-visible{outline:3px solid #ff9a65!important;outline-offset:3px}
 input,textarea,select{min-height:44px;max-width:100%;font-size:16px}
 input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 [hidden]{display:none!important}

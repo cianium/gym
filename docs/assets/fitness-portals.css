@@ -1,47 +1,47 @@
 
 /* Fitness portal accessibility and responsive refinement */
-:root{color-scheme:dark;--surface:#1d1d1d;--line:#494238;--accent:#c8a66a}
+:root{color-scheme:dark;--surface:#232329;--line:#393940;--accent:#ff581f}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{line-height:1.7;min-height:100vh;background:radial-gradient(circle at 90% 0%,#30281c 0%,transparent 34%),#101010}
+body{line-height:1.7;min-height:100vh;background:radial-gradient(circle at 90% 0%,#2c201b 0%,transparent 34%),#101013}
 main{width:min(100% - 24px,1100px);margin:24px auto;padding:clamp(12px,3vw,28px)}
 h1{font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.4}h2{line-height:1.5}
 section,article,fieldset{box-shadow:0 10px 32px #0002}
 button{min-height:44px;transition:filter .15s ease,transform .15s ease}
 button:hover:not(:disabled){filter:brightness(1.1)}button:active:not(:disabled){transform:translateY(1px)}
-:focus-visible{outline:3px solid #d6b77d!important;outline-offset:3px}
+:focus-visible{outline:3px solid #ff824d!important;outline-offset:3px}
 input,textarea,select{min-height:44px;max-width:100%;font-size:16px}
 input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 [hidden]{display:none!important}
-#message:not(:empty){padding:12px 14px;border-radius:10px;background:#30281c;border:1px solid #c8a66a;margin:16px 0}
+#message:not(:empty){padding:12px 14px;border-radius:10px;background:#2c201b;border:1px solid #ff581f;margin:16px 0}
 #message[data-kind="error"]{background:#451f2a;border-color:#fda4af;color:#ffe4e6}
 @media(max-width:680px){main{margin:10px auto;padding:12px}section{padding:16px!important}button{max-width:100%}fieldset{min-width:0}article{overflow-wrap:anywhere}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 
-body{font-family:Vazirmatn,Tahoma,Arial,sans-serif}a{color:#d6b77d} .fta-review-nav{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #39352e;background:#171717;font-size:13px}.fta-review-nav a{padding:6px 10px;text-decoration:none;border:1px solid #3d382f;border-radius:10px}.fta-demo-note{padding:10px 16px;background:#262117;color:#e3ce9d;font-size:12px;line-height:1.8}main{max-width:1100px}main>section,main>div>section{border:1px solid #39352e;border-radius:18px}input,select,textarea{color:#f5f2ec}button{max-width:100%}nav{overflow-wrap:anywhere}
+body{font-family:Vazirmatn,Tahoma,Arial,sans-serif}a{color:#ff824d} .fta-review-nav{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #393940;background:#171717;font-size:13px}.fta-review-nav a{padding:6px 10px;text-decoration:none;border:1px solid #393940;border-radius:10px}.fta-demo-note{padding:10px 16px;background:#2B211C;color:#ffb18a;font-size:12px;line-height:1.8}main{max-width:1100px}main>section,main>div>section{border:1px solid #393940;border-radius:18px}input,select,textarea{color:#f5f2ec}button{max-width:100%}nav{overflow-wrap:anywhere}
 
 /* RC2: safe viewport and compact responsive forms. */
-body{overflow-wrap:anywhere}main,section,fieldset,article,.item,.exercise{min-width:0}h1,h2,h3{overflow-wrap:anywhere}input,select,textarea{width:100%}textarea{resize:vertical}button:disabled{cursor:not-allowed}#logout{float:none;margin-inline-start:auto;display:block}.fta-review-nav a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}.fta-review-nav a:focus-visible{outline:2px solid #d6b77d;outline-offset:2px}@media(max-width:480px){body{padding-inline:0!important}.fta-review-nav{gap:6px;padding:8px 12px}.fta-review-nav a{font-size:12px;padding:6px 9px}main{width:calc(100% - 24px);margin:12px auto!important;padding:12px!important}.item,.exercise,.row{grid-template-columns:minmax(0,1fr)!important}.appointment-actions button{flex:1 1 120px}fieldset{padding:12px}}
+body{overflow-wrap:anywhere}main,section,fieldset,article,.item,.exercise{min-width:0}h1,h2,h3{overflow-wrap:anywhere}input,select,textarea{width:100%}textarea{resize:vertical}button:disabled{cursor:not-allowed}#logout{float:none;margin-inline-start:auto;display:block}.fta-review-nav a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}.fta-review-nav a:focus-visible{outline:2px solid #ff824d;outline-offset:2px}@media(max-width:480px){body{padding-inline:0!important}.fta-review-nav{gap:6px;padding:8px 12px}.fta-review-nav a{font-size:12px;padding:6px 9px}main{width:calc(100% - 24px);margin:12px auto!important;padding:12px!important}.item,.exercise,.row{grid-template-columns:minmax(0,1fr)!important}.appointment-actions button{flex:1 1 120px}fieldset{padding:12px}}
 
 /* RC3: accessible portal controls and long content */
-:focus-visible{scroll-margin-block:16px}.fta-review-nav a[aria-current="page"]{border-color:var(--accent);background:#30281c}button:disabled{opacity:.55}#messages,#privateMessages{overflow-wrap:anywhere}#demoIdentity{overflow-wrap:anywhere;text-align:start}form button:not([type=button]){margin-block-start:10px}body{padding-bottom:env(safe-area-inset-bottom)}
+:focus-visible{scroll-margin-block:16px}.fta-review-nav a[aria-current="page"]{border-color:var(--accent);background:#2c201b}button:disabled{opacity:.55}#messages,#privateMessages{overflow-wrap:anywhere}#demoIdentity{overflow-wrap:anywhere;text-align:start}form button:not([type=button]){margin-block-start:10px}body{padding-bottom:env(safe-area-inset-bottom)}
 
 /* RC4: mobile consultation layout and consistent neutral/gold surfaces. */
 #dashboard>.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));min-width:0}
-body:has(#newSlot) :is(input,select,textarea,.item){background:#171717;border-color:#494238;color:#f5f2ec}
-body:has(#newSlot) .bubble{background:#262117;color:#f5f2ec}
-body:has(#newSlot) button.alt{background:#30281c;color:#f5f2ec;border:1px solid #5a4b35}
+body:has(#newSlot) :is(input,select,textarea,.item){background:#171717;border-color:#393940;color:#f5f2ec}
+body:has(#newSlot) .bubble{background:#2B211C;color:#f5f2ec}
+body:has(#newSlot) button.alt{background:#2c201b;color:#f5f2ec;border:1px solid #5a5a63}
 body:has(#newSlot) .muted{color:#bdb6a9}
-body:has(#newSlot) button:not(.alt):not(.danger){color:#101010}
+body:has(#newSlot) button:not(.alt):not(.danger){color:#101013}
 
 /* RC5 review center only: keep the original customer and admin UI untouched. */
 .fta-review{margin:0;color:#f5f2ec;font-family:Vazirmatn,Tahoma,Arial,sans-serif}
-.fta-review .review-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(16px,calc((100% - 1040px)/2));border-bottom:1px solid #39352e;background:#141414}
+.fta-review .review-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(16px,calc((100% - 1040px)/2));border-bottom:1px solid #393940;background:#141414}
 .fta-review .review-brand{font:bold 28px/1.2 system-ui,sans-serif;letter-spacing:3px;color:#f5f2ec;text-decoration:none}
-.fta-review .review-brand span{color:#c8a66a}
+.fta-review .review-brand span{color:#ff581f}
 .fta-review .review-home{min-height:44px;display:inline-flex;align-items:center;padding:8px 14px;border:1px solid #65563c;border-radius:10px;text-decoration:none}
 .fta-review .review-hero{padding:clamp(20px,4vw,40px);background:radial-gradient(ellipse at 90% 0%,#342b1b,transparent 70%),#1a1a1a;border:1px solid #5c4d35;border-radius:24px}
-.fta-review .review-kicker{font:700 11px/1.6 system-ui,sans-serif;letter-spacing:2px;color:#d6b77d;text-align:right}
+.fta-review .review-kicker{font:700 11px/1.6 system-ui,sans-serif;letter-spacing:2px;color:#ff824d;text-align:right}
 .fta-review .review-hero h1{font-size:clamp(26px,5vw,44px);margin:10px 0}
 .fta-review .review-hero p{max-width:700px}
 .fta-review .review-disclaimer{color:#e6d4ae;font-size:12px;border-top:1px solid #51432d;padding-top:12px}
@@ -49,11 +49,11 @@ body:has(#newSlot) button:not(.alt):not(.danger){color:#101010}
 .fta-review .review-section h2{margin-bottom:6px;font-size:21px}
 .fta-review .review-muted{color:#bdb6a9;font-size:14px;margin:0 0 14px}
 .fta-review .review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
-.fta-review .review-card{display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid #40392f;border-radius:16px;background:#1d1d1d;text-decoration:none;color:#f5f2ec;transition:border-color .15s ease,background-color .15s ease}
-.fta-review .review-card:hover{border-color:#c8a66a;background:#242019}
-.fta-review .review-index{color:#d6b77d;font:600 11px/1.5 system-ui,sans-serif;text-align:right;letter-spacing:1px}
+.fta-review .review-card{display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid #40392f;border-radius:16px;background:#232329;text-decoration:none;color:#f5f2ec;transition:border-color .15s ease,background-color .15s ease}
+.fta-review .review-card:hover{border-color:#ff581f;background:#242019}
+.fta-review .review-index{color:#ff824d;font:600 11px/1.5 system-ui,sans-serif;text-align:right;letter-spacing:1px}
 .fta-review .review-card h3{font-size:17px;margin:12px 0 5px}
 .fta-review .review-card p{font-size:13px;color:#c3bfb6;margin:0 0 15px}
-.fta-review .review-action{margin-top:auto;color:#d6b77d;font-size:13px;font-weight:bold}
-.fta-review .review-footer{text-align:center;padding:20px;border-top:1px solid #39352e;color:#bdb6a9;font-size:12px}
+.fta-review .review-action{margin-top:auto;color:#ff824d;font-size:13px;font-weight:bold}
+.fta-review .review-footer{text-align:center;padding:20px;border-top:1px solid #393940;color:#bdb6a9;font-size:12px}
 @media(max-width:480px){.fta-review .review-hero{padding:18px!important}.fta-review .review-section{padding:0!important}.fta-review .review-grid{gap:8px}.fta-review .review-card{padding:14px}}
