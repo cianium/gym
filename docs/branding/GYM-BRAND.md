@@ -1,0 +1,3 @@
+# GYM brand system
+
+Dark surface #101013; cards #18181C; raised #232329; borders #393940; primary #FF581F; hover #FF824D; logo orange #FF380F; text #F5F2EC; muted #B4B4BD. The vector logo is traced from the supplied image; light ink for dark UI. Keep semantic status colors distinct. Font: Vazirmatn with system fallbacks. Migration updates branding only; exact rollback requires the pre-release database backup. Google controls its own recrawl and search result display. Verify CI, screenshots and HTTP assets before deploying.

@@ -21,9 +21,9 @@ class WebEntryController
      */
     public function show(Request $request): Response
     {
-        $brandName = 'پلتفرم جامع مربیگری و برنامه‌های تمرینی (White-Label Fitness)';
+        $brandName = 'GYM';
         $brandSubtitle = 'سیستم مستقل مدیریت شاگردان، فروش برنامه‌های تمرینی و تجهیزات ورزشی';
-        $seoTitle = $brandName;
+        $seoTitle = 'GYM | برنامه تمرینی، مربیگری و تناسب اندام';
         $seoDesc = $brandSubtitle;
         $ogTitle = $seoTitle;
         $ogDesc = $seoDesc;
@@ -33,10 +33,10 @@ class WebEntryController
         $canonicalBase = rtrim((string) $request->getSchemeAndHttpHost(), '/');
         $coachName = '';
         $coachTitle = 'مربی تخصصی بدنسازی و عملکرد ورزشی';
-        $ogImage = $canonicalBase . '/media/default-og-cover.jpg';
-        $logoUrl = $canonicalBase . '/favicon.svg';
-        $faviconUrl = $canonicalBase . '/favicon.svg';
-        $primaryColor = '#C8A66A';
+        $ogImage = $canonicalBase . '/assets/gym-share.png';
+        $logoUrl = $canonicalBase . '/assets/gym-logo.svg';
+        $faviconUrl = $canonicalBase . '/assets/gym-favicon.png';
+        $primaryColor = '#FF581F';
 
         $routePath = '/' . ltrim($request->path(), '/');
         $productSchema = null;
@@ -63,10 +63,14 @@ class WebEntryController
                     if (! empty($tokens['primaryColor'])) {
                         $primaryColor = (string) $tokens['primaryColor'];
                     }
-                    if (! empty($tokens['faviconUrl'])) {
+                    if (! empty($brand->favicon_url)) {
+                        $faviconUrl = (string) $brand->favicon_url;
+                    } elseif (! empty($tokens['faviconUrl'])) {
                         $faviconUrl = (string) $tokens['faviconUrl'];
                     }
-                    if (! empty($tokens['logoUrl'])) {
+                    if (! empty($brand->logo_url)) {
+                        $logoUrl = (string) $brand->logo_url;
+                    } elseif (! empty($tokens['logoUrl'])) {
                         $logoUrl = (string) $tokens['logoUrl'];
                     }
                     if (! empty($brand->share_image_url)) {
@@ -178,6 +182,10 @@ class WebEntryController
 
         $canonicalUrl = $canonicalBase . ($routePath === '/' ? '/' : $routePath);
 
+        // Normalize local asset URLs for external crawlers.
+        foreach (['logoUrl', 'faviconUrl', 'ogImage'] as $asset) {
+            if (str_starts_with($asset, '/')) { $asset = $canonicalBase . $asset; }
+        }
         $escTitle = htmlspecialchars($seoTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $escDesc = htmlspecialchars($seoDesc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $escOgTitle = htmlspecialchars($ogTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -207,6 +215,7 @@ class WebEntryController
                 ] : null,
             ],
         ];
+        $schemaGraph[] = ['@type' => 'WebSite', 'name' => $brandName, 'url' => $canonicalBase . '/'];
         if ($productSchema !== null) {
             $schemaGraph[] = $productSchema;
         }
@@ -249,6 +258,10 @@ class WebEntryController
             $html
         ) ?? $html;
 
+        // Remove fallback duplicates before inserting authoritative metadata.
+        $html = preg_replace('~<link\\s+rel="(?:canonical|icon)"[^>]*>~i', '', $html) ?? $html;
+        $html = preg_replace('~<meta\\s+(?:name="(?:theme-color|twitter:[^"]+)"|property="og:(?:site_name|url|image|logo)")\\s+[^>]*>~i', '', $html) ?? $html;
+        $html = preg_replace('~<script\\s+id="wl-brand-schema-jsonld"[^>]*>.*?</script>~is', '', $html) ?? $html;
         $injectedHeadTags = implode("\n    ", [
             '<link rel="canonical" href="' . $escCanonical . '" />',
             '<link rel="icon" href="' . $escFavicon . '" />',
@@ -384,14 +397,14 @@ class WebEntryController
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    <title>پلتفرم جامع مربیگری و برنامه‌های تمرینی (White-Label Fitness)</title>
+    <title>GYM</title>
     <meta name="description" content="سیستم مستقل مدیریت شاگردان، فروش برنامه‌های تمرینی و تجهیزات ورزشی" />
-    <meta property="og:title" content="پلتفرم جامع مربیگری و برنامه‌های تمرینی (White-Label Fitness)" />
+    <meta property="og:title" content="GYM" />
     <meta property="og:description" content="سیستم مستقل مدیریت شاگردان، فروش برنامه‌های تمرینی و تجهیزات ورزشی" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fa_IR" />
   </head>
-  <body class="bg-[#101010] text-[#F5F2EC] antialiased selection:bg-[#C8A66A] selection:text-[#101010]">
+  <body class="bg-[#101013] text-[#F5F2EC] antialiased selection:bg-[#FF581F] selection:text-[#101013]">
     <div id="root"></div>
   </body>
 </html>

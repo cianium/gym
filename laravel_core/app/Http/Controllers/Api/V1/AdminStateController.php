@@ -31,13 +31,13 @@ class AdminStateController
         DB::transaction(function () use ($validated, $request) {
             if (! empty($validated['brandConfig']) || ! empty($validated['siteModules']) || ! empty($validated['themeColors'])) {
                 $brand = BrandSetting::first() ?? new BrandSetting();
-                $tokens = is_array($brand->theme_tokens) ? $brand->theme_tokens : ['primaryColor' => '#C8A66A', 'secondaryColor' => '#D6B77D'];
+                $tokens = is_array($brand->theme_tokens) ? $brand->theme_tokens : ['primaryColor' => '#FF581F', 'secondaryColor' => '#FF824D'];
                 if (! empty($validated['themeColors']) && is_array($validated['themeColors'])) {
                     $tokens = array_merge($tokens, $validated['themeColors']);
                 }
                 if (! empty($validated['brandConfig'])) {
                     $bc = $validated['brandConfig'];
-                    $brand->brand_name = $bc['brandName'] ?? $brand->brand_name ?? 'آکادمی مربی';
+                    $brand->brand_name = $bc['brandName'] ?? $brand->brand_name ?? 'GYM';
                     $brand->brand_subtitle = $bc['brandSubtitle'] ?? $brand->brand_subtitle;
                     $brand->seo_title = $bc['seoTitle'] ?? $brand->seo_title ?? ($brand->brand_name . ' | پلتفرم مربیگری');
                     $brand->seo_description = $bc['seoDescription'] ?? $brand->seo_description;

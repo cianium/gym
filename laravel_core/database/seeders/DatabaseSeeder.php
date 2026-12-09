@@ -15,17 +15,22 @@ class DatabaseSeeder extends Seeder
     {
         if (! BrandSetting::exists()) {
             BrandSetting::create([
-                'brand_name' => 'پلتفرم White-Label مربی ورزشی',
+                'brand_name' => 'GYM',
+                'logo_url' => '/assets/gym-logo.svg',
+                'favicon_url' => '/assets/gym-favicon.png',
+                'share_image_url' => 'https://gym.shayran.ir/assets/gym-share.png',
                 'brand_subtitle' => 'سیستم جامع برنامه‌های تمرینی و تجهیزات تخصصی',
-                'seo_title' => 'پلتفرم رسمی مربیگری و برنامه‌های تمرینی',
+                'seo_title' => 'GYM | برنامه تمرینی، مربیگری و تناسب اندام',
                 'seo_description' => 'برنامه‌های تمرینی علمی و تجهیزات ورزشی اورجینال',
-                'canonical_domain' => 'https://coach-domain.ir',
-                'footer_copyright' => 'تمامی حقوق محفوظ است.',
+                'canonical_domain' => 'https://gym.shayran.ir',
+                'footer_copyright' => 'تمامی حقوق برای GYM محفوظ است.',
                 'shipping_flat_rate_toman' => 85000,
                 'free_shipping_threshold_toman' => 3000000,
                 'theme_tokens' => [
-                    'primaryColor' => '#C8A66A',
-                    'secondaryColor' => '#D6B77D',
+                    'primaryColor' => '#FF581F',
+                    'secondaryColor' => '#FF824D',
+                    'logoUrl' => '/assets/gym-logo.svg',
+                    'faviconUrl' => '/assets/gym-favicon.png',
                 ],
                 'site_modules' => [
                     'digitalPrograms' => true,

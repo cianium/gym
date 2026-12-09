@@ -14,7 +14,7 @@ if (empty($configuredAppKey) && ! $installedLockExists) {
 }
 
 return [
-    'name' => env('APP_NAME', 'White-Label Fitness Platform'),
+    'name' => env('APP_NAME', 'GYM'),
     'env' => env('APP_ENV', 'production'),
     'debug' => (bool) env('APP_DEBUG', false),
     'url' => env('APP_URL', 'http://localhost'),

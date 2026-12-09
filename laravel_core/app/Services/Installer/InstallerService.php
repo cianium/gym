@@ -226,7 +226,7 @@ class InstallerService
         }
 
         $adminUsername = strtolower(trim((string) ($payload['adminUsername'] ?? 'admin')));
-        $brandName = trim((string) ($payload['brandName'] ?? ''));
+        $brandName = 'GYM';
         $coachName = trim((string) ($payload['coachName'] ?? ''));
 
         if ($brandName === '' || $coachName === '') {
@@ -295,17 +295,22 @@ class InstallerService
             BrandSetting::query()->delete();
             $brand = BrandSetting::create([
                 'brand_name' => $brandName,
+                'logo_url' => '/assets/gym-logo.svg',
+                'favicon_url' => '/assets/gym-favicon.png',
+                'share_image_url' => 'https://gym.shayran.ir/assets/gym-share.png',
                 'brand_subtitle' => $payload['brandSubtitle'] ?? 'پلتفرم رسمی مربیگری و برنامه‌های تمرینی',
                 'seo_title' => $brandName . ' | پلتفرم رسمی مربیگری',
                 'seo_description' => $payload['brandSubtitle'] ?? '',
-                'canonical_domain' => $payload['canonicalDomain'] ?? 'https://coach-domain.ir',
+                'canonical_domain' => $payload['canonicalDomain'] ?? 'https://gym.shayran.ir',
                 'footer_copyright' => 'تمامی حقوق برای ' . $brandName . ' محفوظ است.',
                 'shipping_flat_rate_toman' => 85000,
                 'free_shipping_threshold_toman' => 3000000,
                 'theme_tokens' => [
-                    'primaryColor' => '#C8A66A',
-                    'secondaryColor' => '#D6B77D',
-                    'presetName' => 'طلایی کلاسیک (Classic Gold)',
+                    'primaryColor' => '#FF581F',
+                    'secondaryColor' => '#FF824D',
+                    'logoUrl' => '/assets/gym-logo.svg',
+                    'faviconUrl' => '/assets/gym-favicon.png',
+                    'presetName' => 'نارنجی GYM (Performance Orange)',
                 ],
                 'site_modules' => [
                     'digitalPrograms' => true,
@@ -425,7 +430,7 @@ class InstallerService
             throw new RuntimeException('ENV_READ_FAILED: خواندن فایل تنظیمات اولیه ناموفق بود.');
         }
 
-        $canonicalDomain = trim((string) ($payload['canonicalDomain'] ?? 'https://coach-domain.ir'));
+        $canonicalDomain = trim((string) ($payload['canonicalDomain'] ?? 'https://gym.shayran.ir'));
         $dbHost = trim((string) ($payload['dbHost'] ?? config('database.connections.mysql.host', '127.0.0.1')));
         $dbPort = trim((string) ($payload['dbPort'] ?? config('database.connections.mysql.port', '3306')));
         $dbName = trim((string) ($payload['dbName'] ?? config('database.connections.mysql.database', '')));
