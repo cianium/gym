@@ -226,7 +226,7 @@ class InstallerService
         }
 
         $adminUsername = strtolower(trim((string) ($payload['adminUsername'] ?? 'admin')));
-        $brandName = 'GYM';
+        $brandName = trim((string) ($payload['brandName'] ?? 'GYM'));
         $coachName = trim((string) ($payload['coachName'] ?? ''));
 
         if ($brandName === '' || $coachName === '') {
