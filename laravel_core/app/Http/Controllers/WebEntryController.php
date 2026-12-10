@@ -33,9 +33,9 @@ class WebEntryController
         $canonicalBase = rtrim((string) $request->getSchemeAndHttpHost(), '/');
         $coachName = '';
         $coachTitle = 'مربی تخصصی بدنسازی و عملکرد ورزشی';
-        $ogImage = $canonicalBase . '/assets/gym-share.png';
-        $logoUrl = $canonicalBase . '/assets/gym-logo.svg';
-        $faviconUrl = $canonicalBase . '/assets/gym-favicon.png';
+        $ogImage = '/assets/gym-share.png';
+        $logoUrl = '/assets/gym-logo.svg';
+        $faviconUrl = '/assets/gym-favicon.png';
         $primaryColor = '#FF581F';
 
         $routePath = '/' . ltrim($request->path(), '/');
@@ -119,7 +119,7 @@ class WebEntryController
                     && $productId !== ''
                 ) {
                     /** @var Product|null $product */
-                    $product = Product::where('id', $productId)->where('status', 'published')->first();
+                    $product = Product::where('id', $productId)->where('status', 'published')->where('is_archived', false)->first();
                     if ($product) {
                         $seoTitle = "{$product->title} | {$brandName}";
                         $seoDesc = trim((string) ($product->description ?: $product->subtitle ?: $seoDesc));
@@ -142,8 +142,8 @@ class WebEntryController
                             ],
                             'offers' => [
                                 '@type' => 'Offer',
-                                'priceCurrency' => 'IRT',
-                                'price' => (int) ($product->discount_price_toman ?? $product->price_toman),
+                                'priceCurrency' => 'IRR',
+                                'price' => 10 * (int) ($product->discount_price_toman ?? $product->price_toman),
                                 'availability' => ($product->type === 'physical' && $product->stock !== null && $product->stock <= 0)
                                     ? 'https://schema.org/OutOfStock'
                                     : 'https://schema.org/InStock',
@@ -180,12 +180,14 @@ class WebEntryController
             }
         }
 
-        $canonicalUrl = $canonicalBase . ($routePath === '/' ? '/' : $routePath);
+        $canonicalPath = preg_replace('~^/products/~', '/product/', $routePath) ?? $routePath;
+        $canonicalUrl = $canonicalBase . $canonicalPath;
 
         // Normalize local asset URLs for external crawlers.
-        foreach (['logoUrl', 'faviconUrl', 'ogImage'] as $asset) {
-            if (str_starts_with($asset, '/')) { $asset = $canonicalBase . $asset; }
-        }
+        $logoUrl = $this->absoluteBrandAsset($logoUrl, $canonicalBase, '/assets/gym-logo.svg');
+        $faviconUrl = $this->absoluteBrandAsset($faviconUrl, $canonicalBase, '/assets/gym-favicon.png');
+        $ogImage = $this->absoluteBrandAsset($ogImage, $canonicalBase, '/assets/gym-share.png');
+        if ($productSchema !== null) { $productSchema['image'] = $ogImage; }
         $escTitle = htmlspecialchars($seoTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $escDesc = htmlspecialchars($seoDesc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $escOgTitle = htmlspecialchars($ogTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -205,7 +207,7 @@ class WebEntryController
                 '@type' => 'ProfessionalService',
                 'name' => $brandName,
                 'description' => $seoDesc,
-                'url' => $canonicalUrl,
+                'url' => $canonicalBase . '/',
                 'logo' => $logoUrl,
                 'image' => $ogImage,
                 'founder' => $coachName !== '' ? [
@@ -307,7 +309,7 @@ class WebEntryController
 
                 $products = Product::where('status', 'published')->where('is_archived', false)->pluck('id');
                 foreach ($products as $prodId) {
-                    $urls[] = '/products/' . rawurlencode((string) $prodId);
+                    $urls[] = '/product/' . rawurlencode((string) $prodId);
                 }
 
                 $posts = ExplorePost::pluck('id');
@@ -319,12 +321,11 @@ class WebEntryController
             }
         }
 
-        $lastmod = now()->toAtomString();
         $xmlItems = [];
         foreach ($urls as $path) {
             $loc = htmlspecialchars($canonicalBase . $path, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-            $priority = $path === '/' ? '1.0' : (str_starts_with($path, '/products/') ? '0.9' : '0.8');
-            $xmlItems[] = "  <url>\n    <loc>{$loc}</loc>\n    <lastmod>{$lastmod}</lastmod>\n    < priority>{$priority}</priority>\n  </url>";
+            $priority = $path === '/' ? '1.0' : (str_starts_with($path, '/product/') ? '0.9' : '0.8');
+            $xmlItems[] = "  <url>\n    <loc>{$loc}</loc>\n    < priority>{$priority}</priority>\n  </url>";
         }
 
         $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -357,9 +358,8 @@ class WebEntryController
         $lines = [
             'User-agent: *',
             'Allow: /',
-            'Disallow: /admin',
-            'Disallow: /install',
-            'Disallow: /payment/',
+            // Private HTML pages send X-Robots-Tag: noindex. Crawlers must be
+            // able to read it; disallow only non-public API resources.
             'Disallow: /api/v1/admin/',
             'Disallow: /api/v1/downloads/',
             'Disallow: /api/v1/install/',
@@ -372,6 +372,14 @@ class WebEntryController
             'Content-Type' => 'text/plain; charset=utf-8',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function absoluteBrandAsset(string $asset, string $base, string $fallback): string
+    {
+        $asset = trim($asset);
+        if (preg_match('~^https?://~i', $asset) && filter_var($asset, FILTER_VALIDATE_URL)) { return $asset; }
+        if (str_starts_with($asset, '/') && ! str_starts_with($asset, '//') && ! preg_match('/[\\x00-\\x20\\x7f]/', $asset)) { return $base . $asset; }
+        return $base . $fallback;
     }
 
     private function loadSpaShellTemplate(): string

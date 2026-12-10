@@ -109,7 +109,7 @@ appkey=$(openssl rand -base64 32)
 vaultkey=$(openssl rand -base64 32)
 printf 'MYSQL_DATABASE=gym\nMYSQL_USER=gym\nMYSQL_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\n' "$dbpass" "$rootpass" > "$state/mysql.env"
 cat > "$repo/laravel_core/.env" <<ENV
-APP_NAME="ARASH FITNESS"
+APP_NAME="GYM"
 APP_ENV=production
 APP_DEBUG=false
 APP_KEY=base64:$appkey

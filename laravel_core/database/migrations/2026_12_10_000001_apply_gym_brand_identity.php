@@ -7,20 +7,29 @@ return new class extends Migration {
     public function up(): void {
         if (!Schema::hasTable('brand_settings')) { return; }
         foreach (DB::table('brand_settings')->get() as $row) {
+            $domain = trim((string) $row->canonical_domain);
+            $domain = in_array($domain, ['', 'https://coach-domain.ir', 'https://your-coach-domain.ir'], true) ? 'https://gym.shayran.ir' : rtrim($domain, '/');
+            $share = $domain . '/assets/gym-share.png';
             $tokens = json_decode((string) $row->theme_tokens, true);
             $tokens = is_array($tokens) ? $tokens : [];
             $tokens = array_merge($tokens, [
                 'primaryColor' => '#FF581F', 'secondaryColor' => '#FF824D',
                 'presetName' => 'GYM Performance Orange', 'logoUrl' => '/assets/gym-logo.svg',
-                'faviconUrl' => '/assets/gym-favicon.png', 'ogImageUrl' => 'https://gym.shayran.ir/assets/gym-share.png',
+                'faviconUrl' => '/assets/gym-favicon.png', 'ogImageUrl' => $share,
                 'ogTitle' => 'GYM | برنامه تمرینی، مربیگری و تناسب اندام', 'ogDescription' => 'GYM؛ پلتفرم مدیریت تمرین، ارتباط با مربی و فروشگاه برنامه‌ها و تجهیزات ورزشی.', 'ogSiteName' => 'GYM',
             ]);
             DB::table('brand_settings')->where('id', $row->id)->update([
                 'brand_name' => 'GYM', 'seo_title' => 'GYM | برنامه تمرینی، مربیگری و تناسب اندام', 'seo_description' => 'GYM؛ پلتفرم مدیریت تمرین، ارتباط با مربی و فروشگاه برنامه‌ها و تجهیزات ورزشی.',
                 'logo_url' => '/assets/gym-logo.svg', 'favicon_url' => '/assets/gym-favicon.png',
-                'share_image_url' => 'https://gym.shayran.ir/assets/gym-share.png', 'footer_copyright' => 'تمامی حقوق برای GYM محفوظ است.',
+                'canonical_domain' => $domain, 'share_image_url' => $share, 'footer_copyright' => 'تمامی حقوق برای GYM محفوظ است.',
                 'theme_tokens' => json_encode($tokens, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]);
+        }
+        // Only replace known legacy brand strings, never the owner's custom copy or coach identity.
+        if (Schema::hasTable('page_sections')) {
+            DB::table('page_sections')->where('id', 'footer-bg')->where('kicker', 'ARASH ATHLETIC LUXURY')->update(['kicker' => 'GYM']);
+            DB::table('page_sections')->where('id', 'footer-bg')->where('title', 'آکادمی و استودیو تخصصی عملکرد ورزشی آرش کاظمی')->update(['title' => 'GYM']);
+            DB::table('page_sections')->where('id', 'footer-bg')->where('subtitle', 'تمامی حقوق برای پلتفرم رسمی آرش کاظمی محفوظ است · طراحی موبایل‌فرست')->update(['subtitle' => 'تمامی حقوق برای GYM محفوظ است.']);
         }
     }
     public function down(): void {

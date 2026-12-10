@@ -459,4 +459,34 @@ class SecurityAndRecoveryTest extends TestCase
         $this->assertTrue(BrandSetting::exists());
         $this->assertTrue(AuditLog::where('action', 'ADMIN_CONTENT_RESET')->exists());
     }
+    public function test_gym_brand_seo_uses_absolute_assets_and_no_duplicate_head_tags(): void
+    {
+        file_put_contents(storage_path('installed.lock'), "test\n");
+        BrandSetting::create([
+            'brand_name' => 'GYM',
+            'canonical_domain' => 'https://example.test',
+            'logo_url' => '/assets/gym-logo.svg',
+            'favicon_url' => '/assets/gym-favicon.png',
+            'share_image_url' => '/assets/gym-share.png',
+            'seo_title' => 'GYM | Fitness',
+            'theme_tokens' => [],
+            'site_modules' => [],
+        ]);
+        try {
+            $response = $this->get('/')->assertOk();
+            $html = $response->getContent();
+            $this->assertSame(1, substr_count($html, 'rel="canonical"'));
+            $this->assertSame(1, substr_count($html, 'id="wl-brand-schema-jsonld"'));
+            $this->assertStringContainsString('https://example.test/assets/gym-favicon.png', $html);
+            $this->assertStringContainsString('https://example.test/assets/gym-logo.svg', $html);
+            $this->assertStringContainsString('https://example.test/assets/gym-share.png', $html);
+            $this->assertStringContainsString('"@type":"WebSite"', $html);
+            $this->get('/admin')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+            $this->get('/athlete')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+            $this->get('/checkout')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        } finally {
+            @unlink(storage_path('installed.lock'));
+        }
+    }
+
 }
