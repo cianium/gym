@@ -4,12 +4,10 @@ on:
   push:
     branches: [main, Developer]
     paths-ignore:
-      - 'docs/**'
       - 'README.md'
   pull_request:
     branches: [main]
     paths-ignore:
-      - 'docs/**'
       - 'README.md'
 
 concurrency:
@@ -99,3 +97,32 @@ jobs:
           DB_PASSWORD: root
           ARASH_ALLOW_DESTRUCTIVE_TESTS: YES_DISPOSABLE_DATABASE
         run: php vendor/bin/phpunit --configuration phpunit.mysql.xml
+
+  browser-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install isolated Playwright test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gym-browser" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/gym-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise GYM preview at mobile and desktop widths
+        env:
+          GYM_PLAYWRIGHT_PATH: ${{ runner.temp }}/gym-browser/node_modules/playwright
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/gym-preview.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/docs/index.html >/dev/null && break; sleep 1; done
+          node laravel_core/tests/browser_brand_smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gym-browser-qa
+          path: browser-qa/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -238,23 +238,23 @@ class WebEntryController
 
         $html = $this->loadSpaShellTemplate();
 
-        $html = preg_replace('/<title>[\s\S]*?<\/title>/i', "<title>{$escTitle}</title>", $html) ?? $html;
-        $html = preg_replace(
+        $html = preg_replace_callback('/<title>[\s\S]*?<\/title>/i', static fn () => "<title>{$escTitle}</title>", $html) ?? $html;
+        $html = preg_replace_callback(
             '/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i',
             '<meta name="description" content="' . $escDesc . '" />',
             $html
         ) ?? $html;
-        $html = preg_replace(
+        $html = preg_replace_callback(
             '/<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i',
             '<meta property="og:title" content="' . $escOgTitle . '" />',
             $html
         ) ?? $html;
-        $html = preg_replace(
+        $html = preg_replace_callback(
             '/<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i',
             '<meta property="og:description" content="' . $escOgDesc . '" />',
             $html
         ) ?? $html;
-        $html = preg_replace(
+        $html = preg_replace_callback(
             '/<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i',
             '<meta property="og:type" content="' . $escOgType . '" />',
             $html
