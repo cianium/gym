@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\PaymentTransaction;
 use App\Policies\OrderPolicy;
 use App\Services\Payments\PaymentService;
+use App\Services\Auth\IranianMobile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,37 +31,27 @@ class OrderController
 
         $order = Order::with(['items', 'entitlements'])->find($orderId);
 
-        if (! $order) {
-            return response()->json([
-                'error' => 'سفارش مورد نظر یافت نشد.',
-            ], 404);
-        }
-
-        $cookieToken = (string) $request->cookie('wl_order_token_' . $orderId, '');
+        $user = $request->user();
+        $cookieToken = $user === null ? (string) $request->cookie('wl_order_token_' . $orderId, '') : '';
         $providedToken = (string) ($request->header('X-Order-Token') ?: $cookieToken);
 
-        if (! $policy->view($request->user(), $order, $providedToken)) {
-            return response()->json([
-                'error' => 'عدم دسترسی: شما مالک این سفارش نیستید یا توکن مالکیت سفارش معتبر نیست.',
-                'code' => 'ORDER_OWNERSHIP_REQUIRED',
-            ], 403);
+        if (! $order || ! $policy->view($user, $order, $providedToken)) {
+            return $this->orderUnavailable();
         }
 
         return response()->json((new OrderResource($order))->resolve($request));
     }
 
-    /**
-     * Customer Order & Purchase Verification Lookup (`POST /api/v1/customer/orders/lookup`).
-     *
-     * SECURITY RULE (Section 7 & Section 8):
-     * Customers can view owned orders and legitimate digital purchases ONLY when presenting
-     * the high-entropy cryptographic order access token (`accessToken`, `X-Order-Token`, or
-     * `wl_order_token_<orderId>` HttpOnly cookie). Guessing another customer's order ID or
-     * phone number without the cryptographic token is rejected with 401/403.
-     */
+    /** Look up an owned order or recover it with the original access token. */
     public function customerLookup(Request $request, OrderPolicy $policy): JsonResponse
     {
-        $orderIdOrNumber = trim((string) $request->input('orderId', $request->input('orderNumber', '')));
+        $data = $request->validate([
+            'orderId' => ['nullable', 'string', 'max:80'],
+            'orderNumber' => ['nullable', 'string', 'max:80'],
+            'accessToken' => ['nullable', 'string', 'max:128'],
+            'phone' => ['nullable', 'string', 'max:32'],
+        ]);
+        $orderIdOrNumber = trim($data['orderId'] ?? $data['orderNumber'] ?? '');
         if ($orderIdOrNumber === '') {
             return response()->json([
                 'error' => 'شناسه سفارش یا شماره پیگیری الزامی است.',
@@ -71,7 +62,7 @@ class OrderController
         // A lookup must not reveal whether an order number exists to callers
         // who have not proved possession of an order access credential.
         // Unlike a public tracking number, the access token is a secret.
-        $providedHeaderToken = trim((string) ($request->input('accessToken') ?: $request->header('X-Order-Token', '')));
+        $providedHeaderToken = trim((string) (($data['accessToken'] ?? '') ?: $request->header('X-Order-Token', '')));
         if ($providedHeaderToken === '' && $request->user() === null) {
             // The cookie is order-ID scoped; order-number lookups require the
             // header/body token rather than guessing the internal identifier.
@@ -90,44 +81,31 @@ class OrderController
                     ->orWhere('order_number', $orderIdOrNumber);
             })->first();
 
-        // Keep unknown and unauthorized orders indistinguishable to prevent
-        // enumeration of customer purchases and order numbers.
-        if (! $order) {
-            return response()->json([
-                'error' => 'سفارش یافت نشد یا دسترسی به آن مجاز نیست.',
-                'code' => 'ORDER_NOT_FOUND_OR_UNAUTHORIZED',
-            ], 404);
+        if (! $order || ! $policy->view($request->user(), $order, $providedHeaderToken)) {
+            return $this->orderUnavailable();
         }
 
-        $cookieToken = (string) $request->cookie('wl_order_token_' . $order->id, '');
-        $providedToken = $providedHeaderToken !== '' ? $providedHeaderToken : $cookieToken;
-        if (! $policy->view($request->user(), $order, $providedToken)) {
-            return response()->json([
-                'error' => 'سفارش یافت نشد یا دسترسی به آن مجاز نیست.',
-                'code' => 'ORDER_NOT_FOUND_OR_UNAUTHORIZED',
-            ], 404);
-        }
-
-        $providedPhone = preg_replace('/\D+/', '', (string) $request->input('phone', ''));
-        $orderPhone = preg_replace('/\D+/', '', (string) $order->customer_phone);
-        if ($providedPhone !== '' && $orderPhone !== '' && ! hash_equals($orderPhone, $providedPhone)) {
-            return response()->json([
-                'error' => 'شماره تماس واردشده با سفارش مطابقت ندارد.',
-                'code' => 'ORDER_OWNERSHIP_REQUIRED',
-            ], 403);
+        if (isset($data['phone'])) {
+            $providedPhone = IranianMobile::normalize($data['phone']);
+            $orderPhone = IranianMobile::normalize((string) $order->customer_phone);
+            if (! $providedPhone || ! $orderPhone || ! hash_equals($orderPhone, $providedPhone)) {
+                return $this->orderUnavailable();
+            }
         }
 
         $resolvedOrder = (new OrderResource($order))->resolve($request);
 
-        return response()
+        $response = response()
             ->json([
                 'ok' => true,
                 'order' => array_merge($resolvedOrder, [
-                    'status' => $order->payment_status === 'paid' ? 'completed' : 'processing',
+                    'status' => $order->payment_status === 'paid' ? 'completed' : $order->payment_status,
                 ]),
                 'paymentOrder' => $resolvedOrder,
-            ])
-            ->cookie(
+            ]);
+
+        if ($request->user() === null) {
+            $response->cookie(
                 'wl_order_token_' . $order->id,
                 (string) $order->access_token,
                 120,
@@ -138,6 +116,17 @@ class OrderController
                 false,
                 'lax'
             );
+        }
+
+        return $response;
+    }
+
+    private function orderUnavailable(): JsonResponse
+    {
+        return response()->json([
+            'error' => 'سفارش یافت نشد یا دسترسی به آن مجاز نیست.',
+            'code' => 'ORDER_NOT_FOUND_OR_UNAUTHORIZED',
+        ], 404);
     }
 
     /**

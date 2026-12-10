@@ -15,6 +15,7 @@ use App\Models\Order;
 use App\Models\PageRevision;
 use App\Models\PageSection;
 use App\Models\Product;
+use App\Services\Auth\AdminAccess;
 use App\Services\Installer\InstallerService;
 use App\Services\Payments\PaymentService;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +40,7 @@ class BootstrapController
         if ($isInstalled) {
             try {
                 $user = $request->user();
-                $isAdmin = $user !== null && $user->role === 'admin' && ! $user->must_change_password;
+                $isAdmin = AdminAccess::permitted($user, $request);
 
                 $brand = BrandSetting::first();
                 $coach = CoachProfile::first();
@@ -57,8 +58,9 @@ class BootstrapController
                     }
                     $query->orderBy('created_at');
                 }])->latest()->get();
-            } catch (Throwable) {
-                // Safe fallback if database is not yet migrated
+            } catch (Throwable $e) {
+                report($e);
+                return response()->json(['error' => 'دریافت اطلاعات سامانه موقتاً امکان‌پذیر نیست.', 'code' => 'BOOTSTRAP_UNAVAILABLE'], 503);
             }
         }
 
@@ -76,7 +78,7 @@ class BootstrapController
                 'seoDescription' => $brand?->seo_description ?? 'GYM؛ پلتفرم مدیریت تمرین، ارتباط با مربی و فروشگاه برنامه‌ها و تجهیزات ورزشی.',
                 'ogTitle' => $tokens['ogTitle'] ?? $brand?->seo_title ?? '',
                 'ogDescription' => $tokens['ogDescription'] ?? $brand?->seo_description ?? '',
-                'ogImage' => $brand?->share_image_url ?? $tokens['ogImageUrl'] ?? 'https://gym.shayran.ir/assets/gym-share.png',
+                'ogImage' => $brand?->share_image_url ?? $tokens['ogImageUrl'] ?? '/assets/gym-share.png',
                 'ogType' => $tokens['ogType'] ?? 'website',
                 'ogSiteName' => $tokens['ogSiteName'] ?? $brand?->brand_name ?? '',
                 'twitterCard' => $tokens['twitterCard'] ?? 'summary_large_image',
@@ -119,8 +121,9 @@ class BootstrapController
                 $payload['consultations'] = ConsultationRequest::latest()->get();
                 $payload['discounts'] = DiscountCode::latest()->get();
                 $payload['auditLogs'] = AuditLog::orderByDesc('created_at')->limit(100)->get();
-            } catch (Throwable) {
-                // Ignore if tables are unavailable
+            } catch (Throwable $e) {
+                report($e);
+                return response()->json(['error' => 'دریافت اطلاعات مدیریت موقتاً امکان‌پذیر نیست.', 'code' => 'ADMIN_BOOTSTRAP_UNAVAILABLE'], 503);
             }
         }
 

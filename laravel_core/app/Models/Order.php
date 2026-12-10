@@ -25,6 +25,7 @@ class Order extends Model
         'fulfillment_status',
         'stock_reserved',
         'discount_reserved',
+        'athlete_id',
         'customer_name',
         'customer_phone',
         'customer_email',
@@ -50,6 +51,7 @@ class Order extends Model
     protected function casts(): array
     {
         return [
+            'athlete_id' => 'integer',
             'stock_reserved' => 'boolean',
             'discount_reserved' => 'boolean',
             'subtotal_toman' => 'integer',

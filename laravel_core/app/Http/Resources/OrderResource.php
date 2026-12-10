@@ -11,6 +11,10 @@ class OrderResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $entitlements = $this->payment_status === 'paid'
+            ? $this->resource->loadMissing('entitlements')->entitlements->keyBy('token')
+            : collect();
+
         return [
             'id' => $this->id,
             'orderId' => $this->id,
@@ -40,18 +44,29 @@ class OrderResource extends JsonResource
                 'address' => $this->customer_address,
                 'postalCode' => $this->customer_postal_code,
             ],
-            'items' => $this->items->map(fn ($item) => [
-                'productId' => $item->product_id,
-                'title' => $item->title,
-                'type' => $item->type,
-                'qty' => (int) $item->qty,
-                'quantity' => (int) $item->qty,
-                'unitPrice' => (int) $item->unit_price_toman,
-                'price' => (int) $item->unit_price_toman,
-                'visualPreset' => $item->visual_preset,
-                'customImageUrl' => $item->custom_image_url,
-                'downloadToken' => $this->payment_status === 'paid' ? $item->download_token : null,
-            ])->values()->all(),
+            'items' => $this->items->map(function ($item) use ($entitlements): array {
+                $entitlement = $entitlements->get($item->download_token);
+                $downloadStatus = match (true) {
+                    $item->type !== 'digital' || $this->payment_status !== 'paid' => null,
+                    ! $entitlement || $entitlement->product_id !== $item->product_id || $entitlement->is_revoked => 'unavailable',
+                    ! $entitlement->expires_at || $entitlement->expires_at->isPast() => 'expired',
+                    $entitlement->downloads_used >= $entitlement->max_downloads => 'limit',
+                    default => 'available',
+                };
+                return [
+                    'productId' => $item->product_id,
+                    'title' => $item->title,
+                    'type' => $item->type,
+                    'qty' => (int) $item->qty,
+                    'quantity' => (int) $item->qty,
+                    'unitPrice' => (int) $item->unit_price_toman,
+                    'price' => (int) $item->unit_price_toman,
+                    'visualPreset' => $item->visual_preset,
+                    'customImageUrl' => $item->custom_image_url,
+                    'downloadToken' => $downloadStatus === 'available' ? $item->download_token : null,
+                    'downloadStatus' => $downloadStatus,
+                ];
+            })->values()->all(),
             'subtotal' => (int) $this->subtotal_toman,
             'discountAmount' => (int) $this->discount_amount_toman,
             'discountCode' => $this->discount_code,

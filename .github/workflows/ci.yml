@@ -42,7 +42,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: ctype, curl, fileinfo, filter, gd, hash, json, mbstring, openssl, pdo, pdo_mysql, session, tokenizer, xml, dom, pcntl
+          extensions: ctype, curl, fileinfo, filter, gd, hash, iconv, json, mbstring, openssl, pdo, pdo_mysql, session, tokenizer, xml, dom, pcntl
           coverage: none
 
       - name: Set up Node.js
@@ -60,13 +60,21 @@ jobs:
           chmod -R u+rwX laravel_core/bootstrap/cache laravel_core/storage
 
       - name: JavaScript asset syntax checks
-        run: find public_html/assets -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+        run: node --experimental-vm-modules --no-warnings laravel_core/tests/frontend_syntax.mjs
+
+      - name: Admin responsive structure checks
+        run: |
+          node laravel_core/tests/admin_responsive.mjs
+          node laravel_core/tests/admin_workflow_regressions.mjs
 
       - name: GYM brand and module integrity
         run: node laravel_core/tests/brand_integrity.mjs
 
       - name: Install Composer dependencies
         run: composer install --working-dir=laravel_core --no-interaction --prefer-dist --no-progress
+
+      - name: Audit locked dependencies
+        run: composer audit --locked --working-dir=laravel_core
 
       - name: PHP syntax checks
         working-directory: laravel_core

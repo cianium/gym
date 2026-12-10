@@ -360,6 +360,22 @@ class SecurityAndRecoveryTest extends TestCase
         $this->assertSame('BACKUP_VAULT_INVALID', $response->getData(true)['code']);
     }
 
+    public function test_232_encrypted_backup_remains_compatible_after_version_bump(): void
+    {
+        $controller = app(SystemMaintenanceController::class);
+        $brand = BrandSetting::create(['brand_name' => 'Before upgrade']);
+        $vault = new \App\Services\Maintenance\BackupVault;
+        $backup = $vault->decryptBundle($controller->exportBackup(Request::create('/backup', 'GET'))->getData(true));
+        $backup['releaseVersion'] = '2.3.2';
+        $backup['schemaVersion'] = '2026_11_22_000001';
+        $brand->update(['brand_name' => 'After upgrade']);
+
+        $response = $controller->restoreBackup(Request::create('/restore', 'POST', $vault->encryptBundle($backup)));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('Before upgrade', $brand->fresh()->brand_name);
+    }
+
     public function test_repeated_like_from_the_same_browser_is_idempotent(): void
     {
         $post = ExplorePost::create([

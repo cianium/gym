@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AdminAuthController;
+use App\Http\Controllers\Api\V1\AthleteRegistrationController;
 use App\Http\Controllers\Api\V1\AdminStateController;
 use App\Http\Controllers\Api\V1\BootstrapController;
 use App\Http\Controllers\Api\V1\CheckoutController;
@@ -46,11 +47,16 @@ Route::get('/v1/media/{filename}', [MediaController::class, 'serve'])
 // 2. Admin Session & Authentication
 Route::prefix('v1/auth')->group(function () {
     Route::get('/session', [AdminAuthController::class, 'session']);
-    Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:8,10,admin-login');
+    Route::post('/admin/login', [AdminAuthController::class, 'login'])
+        ->middleware(['admin.csrf', 'throttle:8,10,admin-login'])->block(10, 10);
+    Route::post('/admin/register', [AdminAuthController::class, 'register'])
+        ->middleware(['admin.csrf', 'throttle:5,10,admin-register'])->block(10, 10);
+    Route::post('/admin/authenticator', [AdminAuthController::class, 'authenticateCode'])
+        ->middleware(['admin.csrf', 'throttle:12,10,admin-totp'])->block(10, 10);
     Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
         ->middleware(['admin.auth', 'admin.csrf']);
     Route::post('/admin/password', [AdminAuthController::class, 'changePassword'])
-        ->middleware(['admin.auth', 'admin.csrf']);
+        ->middleware(['admin.auth', 'admin.csrf', 'throttle:5,10,admin-password']);
 });
 
 // 3. Authoritative Checkout, Order Status & Customer Purchase Lookup (with Ownership Policy)
@@ -114,16 +120,28 @@ Route::prefix('v1/admin')
     });
 
 // Public registration is OTP-gated and rate-limited. Requires configured SMS provider.
-Route::post('/v1/athlete/otp/request', [\App\Http\Controllers\Api\V1\AthleteRegistrationController::class, 'requestCode'])->middleware('throttle:3,10');
-Route::post('/v1/athlete/register', [\App\Http\Controllers\Api\V1\AthleteRegistrationController::class, 'register'])->middleware('throttle:8,10');
+Route::post('/v1/athlete/otp/request', [AthleteRegistrationController::class, 'requestCode'])->middleware('throttle:3,10');
+Route::post('/v1/athlete/register', [AthleteRegistrationController::class, 'register'])->middleware('throttle:8,10');
 
-// Athlete portal: login and verified public registration.
-Route::post('/v1/athlete/login', [AthletePortalController::class, 'login'])->middleware('throttle:8,10,athlete-login');
+Route::prefix('v1/athlete/signin')->middleware(['system.installed', 'admin.csrf'])->group(function () {
+    Route::post('/request', [AthleteRegistrationController::class, 'requestSigninCode'])
+        ->middleware('throttle:5,10,athlete-signin-request');
+    Route::post('/verify', [AthleteRegistrationController::class, 'verifySigninCode'])
+        ->middleware('throttle:12,10,athlete-signin-verify')->block(10, 10);
+    Route::post('/profile', [AthleteRegistrationController::class, 'completeSigninProfile'])
+        ->middleware('throttle:8,10,athlete-signin-profile')->block(10, 10);
+});
+
+// Older clients receive an explicit upgrade response instead of a password login.
+Route::post('/v1/athlete/login', fn () => response()->json([
+    'error' => 'ورود مشتری با کد پیامکی انجام می‌شود.',
+    'code' => 'SMS_SIGNIN_REQUIRED',
+], 410));
 Route::prefix('v1/athlete')->middleware('athlete.auth')->group(function () {
     Route::get('/me', [AthletePortalController::class, 'me']);
-    Route::post('/phone/otp/request', [\App\Http\Controllers\Api\V1\AthleteRegistrationController::class, 'requestLoggedInCode'])
+    Route::post('/phone/otp/request', [AthleteRegistrationController::class, 'requestLoggedInCode'])
         ->middleware(['admin.csrf', 'throttle:3,10']);
-    Route::post('/phone/verify', [\App\Http\Controllers\Api\V1\AthleteRegistrationController::class, 'verifyLoggedInCode'])
+    Route::post('/phone/verify', [AthleteRegistrationController::class, 'verifyLoggedInCode'])
         ->middleware(['admin.csrf', 'throttle:8,10']);
     Route::get('/plans', [AthletePortalController::class, 'plans']);
     Route::get('/orders', [AthletePortalController::class, 'orders']);

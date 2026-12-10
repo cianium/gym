@@ -141,6 +141,10 @@ class MediaController
             ], 422);
         }
 
+        if ($imageInfo[0] > 6000 || $imageInfo[1] > 6000 || $imageInfo[0] * $imageInfo[1] > 20_000_000) {
+            return response()->json(['error' => 'ابعاد تصویر بیش از حد مجاز است.', 'code' => 'MEDIA_DIMENSIONS_TOO_LARGE'], 422);
+        }
+
         $ext = self::ALLOWED_MIMES[$detectedMime];
         $randomFilename = 'media_' . Str::uuid()->toString() . '.' . $ext;
         $directory = 'media';

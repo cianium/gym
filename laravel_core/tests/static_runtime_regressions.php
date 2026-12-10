@@ -77,14 +77,15 @@ $check(BookingSmsOutbox::normalizePhone('1111') === null, 'sms invalid recipient
 $check((new BookingSmsOutbox())->dispatch()['disabled'] === true, 'sms outbox disabled without credentials');
 
 $verifiedAthlete = new User(['role' => 'athlete', 'phone' => '09121111111', 'name' => 'Owner']);
-$verifiedAthlete->forceFill(['phone_verified_at' => now()]);
+$verifiedAthlete->forceFill(['id' => 42, 'phone_verified_at' => now(), 'created_at' => now()->subDay()]);
+$order->created_at = now();
 $unverifiedAthlete = new User(['role' => 'athlete', 'phone' => '09121111111', 'name' => 'Unverified']);
 $otherAthlete = new User(['role' => 'athlete', 'phone' => '09121111112', 'name' => 'Other']);
 $otherAthlete->forceFill(['phone_verified_at' => now()]);
 $policy = new OrderPolicy();
 $check($policy->view($unverifiedAthlete, $order) === false, 'unverified athlete cannot claim order by phone');
 $check($policy->view($otherAthlete, $order) === false, 'verified but different phone cannot claim order');
-$check($policy->view($verifiedAthlete, $order) === true, 'verified phone proves own order ownership');
+$check($policy->view($verifiedAthlete, $order) === true, 'verified account predating its legacy order can view the receipt');
 $verifiedCheckout = new ReflectionMethod(CheckoutController::class, 'matchesVerifiedAthletePhone');
 $checkoutRequest = Request::create('/api/v1/athlete/checkout', 'POST', ['customer' => ['phone' => '+989121111111']]);
 $checkoutRequest->setUserResolver(fn () => $verifiedAthlete);
@@ -251,6 +252,21 @@ $check(str_contains($exportMethod, 'encryptBundle') && !str_contains($exportMeth
     'backup export is always encrypted and cannot emit plaintext credentials');
 $check(str_contains($compiledShop, '/api/v1/admin/backup/export?encrypted=1'),
     'compiled admin client explicitly requests encrypted backup export');
+
+// Browser modules must share the exact same version.
+$frontendRoot = dirname(__DIR__, 2) . '/public_html/assets/';
+$entryVersion = 'index-e0f6d038bb.js?v=20261210-gym-brand2';
+foreach (['AccountView-DNZXi4XP.js', 'AdminPortal-BKax7xXy.js', 'ExploreView-BcfVfVq2.js', 'InstallWizardView-B6Mw2srf.js', 'PaymentResultView-CcNnqULN.js', 'ShopView-ViL_4kTq.js'] as $chunk) {
+    $source = file_get_contents($frontendRoot . $chunk);
+    $check(preg_match('/\bfrom\s*"\.\/' . preg_quote($entryVersion, '/') . '"/', $source) === 1
+        && !str_contains($source, 'index-CLkiTj63.js')
+        && str_contains($compiledShop, 'assets/' . $chunk . '?v=20261210-gym-brand2')
+        && str_contains($compiledShop, 'import(`./' . $chunk . '?v=20261210-gym-brand2`)'),
+        'version-consistent lazy module: ' . $chunk);
+}
+foreach ([dirname(__DIR__) . '/resources/views/spa.html', dirname(__DIR__, 2) . '/public_html/spa-shell.html'] as $shell) {
+    $check(str_contains(file_get_contents($shell), '/assets/' . $entryVersion), 'matching browser entry URL in ' . basename($shell));
+}
 
 // All assertions above run offline; they are not a substitute for live MySQL concurrency tests.
 echo "OK: {$passed} database-free regression checks passed\n";

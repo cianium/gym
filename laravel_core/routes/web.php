@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\WebEntryController;
+use App\Services\Auth\AdminAccess;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Public Media Serving Route (serves verified public images from storage/app/public/media)
@@ -14,8 +16,21 @@ Route::get('/media/{filename}', [MediaController::class, 'serve'])
 Route::get('/sitemap.xml', [WebEntryController::class, 'sitemap']);
 Route::get('/robots.txt', [WebEntryController::class, 'robots']);
 
+Route::redirect('/account', '/athlete');
 Route::get('/athlete', fn () => response()->view('athlete')->header('Cache-Control', 'no-store, private'));
-Route::get('/athlete/register', fn () => response()->view('athlete-register')->header('Cache-Control', 'no-store, private'));
+$accessPage = fn (string $mode) => response()->view('access', ['mode' => $mode])
+    ->header('Cache-Control', 'no-store, private')
+    ->header('Referrer-Policy', 'same-origin');
+
+Route::get('/athlete/login', fn () => $accessPage('customer-login'));
+Route::get('/athlete/register', fn () => $accessPage('customer-register'));
+Route::get('/admin/login', fn () => $accessPage('admin-login'));
+Route::get('/admin/register', fn () => $accessPage('admin-register'));
+Route::get('/admin', function (Request $request, WebEntryController $entry) {
+    return AdminAccess::verified($request->user(), $request)
+        ? $entry->show($request)
+        : redirect('/admin/login');
+});
 Route::get('/coach/athletes', fn () => response()->view('coach-athletes')->header('Cache-Control', 'no-store, private'));
 Route::get('/coach/schedule', fn () => response()->view('coach-schedule')->header('Cache-Control', 'no-store, private')); 
 

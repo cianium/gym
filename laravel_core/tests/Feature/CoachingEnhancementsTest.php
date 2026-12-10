@@ -78,11 +78,11 @@ class CoachingEnhancementsTest extends TestCase
         $admin = $this->user('admin', '09120000000');
         $athlete = $this->user('athlete', '09120000001', true);
         $start = now()->addDays(3)->startOfHour();
-        $this->actingAs($admin)->postJson('/api/v1/admin/consultation-slots', [
+        $this->actingAsAdmin($admin)->postJson('/api/v1/admin/consultation-slots', [
             'starts_at' => $start->toIso8601String(),
             'ends_at' => $start->copy()->addHour()->toIso8601String(),
         ])->assertCreated();
-        $this->actingAs($admin)->postJson('/api/v1/admin/consultation-slots', [
+        $this->actingAsAdmin($admin)->postJson('/api/v1/admin/consultation-slots', [
             'starts_at' => $start->copy()->addMinutes(30)->toIso8601String(),
             'ends_at' => $start->copy()->addMinutes(90)->toIso8601String(),
         ])->assertStatus(409);
@@ -92,11 +92,11 @@ class CoachingEnhancementsTest extends TestCase
             ->postJson('/api/v1/athlete/consultations/bookings', ['slot_id' => $slotId])
             ->assertCreated()->json('booking.id');
         config()->set('services.booking_sms.coach_phone', '09120000000');
-        $this->actingAs($admin)->postJson('/api/v1/admin/consultation-bookings/'.$bookingId.'/status', [
+        $this->actingAsAdmin($admin)->postJson('/api/v1/admin/consultation-bookings/'.$bookingId.'/status', [
             'status' => 'confirmed',
         ])->assertOk();
         $this->assertSame(2, CoachSmsOutbox::count());
-        $this->actingAs($admin)->postJson('/api/v1/admin/consultation-bookings/'.$bookingId.'/status', [
+        $this->actingAsAdmin($admin)->postJson('/api/v1/admin/consultation-bookings/'.$bookingId.'/status', [
             'status' => 'confirmed',
         ])->assertStatus(409);
         $this->assertSame(2, CoachSmsOutbox::count());
@@ -116,7 +116,7 @@ class CoachingEnhancementsTest extends TestCase
             ->assertOk()->assertJsonCount(0, 'messages');
         $this->actingAs($b)->getJson('/api/v1/admin/athletes/'.$a->id.'/messages')
             ->assertUnauthorized();
-        $this->actingAs($admin)->getJson('/api/v1/admin/athletes/'.$a->id.'/messages')
+        $this->actingAsAdmin($admin)->getJson('/api/v1/admin/athletes/'.$a->id.'/messages')
             ->assertOk()->assertJsonCount(1, 'messages');
     }
 

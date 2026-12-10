@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
                 'brand_name' => 'GYM',
                 'logo_url' => '/assets/gym-logo.svg',
                 'favicon_url' => '/assets/gym-favicon.png',
-                'share_image_url' => 'https://gym.shayran.ir/assets/gym-share.png',
+                'share_image_url' => '/assets/gym-share.png',
                 'brand_subtitle' => 'سیستم جامع برنامه‌های تمرینی و تجهیزات تخصصی',
                 'seo_title' => 'GYM | برنامه تمرینی، مربیگری و تناسب اندام',
                 'seo_description' => 'برنامه‌های تمرینی علمی و تجهیزات ورزشی اورجینال',
@@ -62,7 +62,6 @@ class DatabaseSeeder extends Seeder
         Product::updateOrCreate(
             ['id' => 'prod-digital-hypertrophy'],
             [
-                'slug' => 'pro-hypertrophy-12w',
                 'type' => 'digital',
                 'title' => 'پروتکل ۱۲ هفته‌ای هایپرتروفی پیشرفته',
                 'subtitle' => 'برنامه جامع دوره‌بندی‌شده با دفترچه ثبت رکورد و راهنمای تغذیه',

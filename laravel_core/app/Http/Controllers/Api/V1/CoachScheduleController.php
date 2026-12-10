@@ -206,6 +206,8 @@ class CoachScheduleController
             'ends_at' => $booking->slot?->ends_at?->toIso8601String(),
             'athlete_note' => $booking->athlete_note,
             'coach_note' => $booking->coach_note,
+            'can_cancel' => in_array($booking->status, ['requested', 'confirmed'], true)
+                && ($booking->slot?->starts_at?->greaterThan(now()->addHours(2)) ?? false),
         ];
     }
 }

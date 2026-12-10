@@ -113,6 +113,7 @@ class InstallerService
         'fileinfo',
         'filter',
         'hash',
+        'iconv',
         'json',
         'mbstring',
         'openssl',
@@ -226,7 +227,7 @@ class InstallerService
         }
 
         $adminUsername = strtolower(trim((string) ($payload['adminUsername'] ?? 'admin')));
-        $brandName = trim((string) ($payload['brandName'] ?? 'GYM'));
+        $brandName = trim((string) ($payload['brandName'] ?? ''));
         $coachName = trim((string) ($payload['coachName'] ?? ''));
 
         if ($brandName === '' || $coachName === '') {
@@ -297,7 +298,7 @@ class InstallerService
                 'brand_name' => $brandName,
                 'logo_url' => '/assets/gym-logo.svg',
                 'favicon_url' => '/assets/gym-favicon.png',
-                'share_image_url' => 'https://gym.shayran.ir/assets/gym-share.png',
+                'share_image_url' => '/assets/gym-share.png',
                 'brand_subtitle' => $payload['brandSubtitle'] ?? 'پلتفرم رسمی مربیگری و برنامه‌های تمرینی',
                 'seo_title' => $brandName . ' | پلتفرم رسمی مربیگری',
                 'seo_description' => $payload['brandSubtitle'] ?? '',
@@ -430,7 +431,7 @@ class InstallerService
             throw new RuntimeException('ENV_READ_FAILED: خواندن فایل تنظیمات اولیه ناموفق بود.');
         }
 
-        $canonicalDomain = trim((string) ($payload['canonicalDomain'] ?? 'https://gym.shayran.ir'));
+        $canonicalDomain = trim((string) ($payload['canonicalDomain'] ?? 'https://coach-domain.ir'));
         $dbHost = trim((string) ($payload['dbHost'] ?? config('database.connections.mysql.host', '127.0.0.1')));
         $dbPort = trim((string) ($payload['dbPort'] ?? config('database.connections.mysql.port', '3306')));
         $dbName = trim((string) ($payload['dbName'] ?? config('database.connections.mysql.database', '')));
