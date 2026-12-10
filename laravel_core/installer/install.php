@@ -111,26 +111,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $allPrereqsPassed) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>نصب‌کننده امن پلتفرم White-Label مربی ورزشی (PHP 8.3+)</title>
+  <title>نصب‌کننده امن GYM (PHP 8.3+)</title>
   <style>
-    body { background: #101010; color: #F5F2EC; font-family: Tahoma, sans-serif; padding: 24px; line-height: 1.7; }
+    body { background: #101013; color: #F5F2EC; font-family: Tahoma, sans-serif; padding: 24px; line-height: 1.7; }
     .box { max-width: 720px; margin: 0 auto; background: #1D1D1D; border: 1px solid rgba(200,166,106,0.35); border-radius: 20px; padding: 28px; }
-    h1 { color: #C8A66A; font-size: 20px; margin-top: 0; }
+    h1 { color: #FF581F; font-size: 20px; margin-top: 0; }
     h2 { color: #F5F2EC; font-size: 15px; margin-top: 22px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; }
     .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
     .ok { color: #9CE2B9; font-weight: bold; }
     .fail { color: #F28B82; font-weight: bold; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
     label { display: block; font-size: 12px; color: #929292; margin-bottom: 4px; }
-    input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: #101010; color: #F5F2EC; font-size: 13px; }
-    .btn { margin-top: 20px; width: 100%; padding: 13px; border-radius: 12px; border: none; background: #C8A66A; color: #101010; font-weight: bold; font-size: 14px; cursor: pointer; }
+    input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: #101013; color: #F5F2EC; font-size: 13px; }
+    .btn { margin-top: 20px; width: 100%; padding: 13px; border-radius: 12px; border: none; background: #FF581F; color: #101013; font-weight: bold; font-size: 14px; cursor: pointer; }
     .alert-err { background: rgba(242,139,130,0.15); border: 1px solid rgba(242,139,130,0.4); color: #F28B82; padding: 12px; border-radius: 12px; font-size: 13px; margin: 14px 0; }
     .alert-ok { background: rgba(156,226,185,0.15); border: 1px solid rgba(156,226,185,0.4); color: #9CE2B9; padding: 16px; border-radius: 12px; font-size: 13px; margin: 14px 0; }
   </style>
 </head>
 <body>
   <div class="box">
-    <h1>جادوگر نصب امن پلتفرم White-Label (هاست اشتراکی cPanel / DirectAdmin — PHP 8.3+)</h1>
+    <h1>جادوگر نصب امن GYM (هاست اشتراکی cPanel / DirectAdmin — PHP 8.3+)</h1>
 
     <?php if ($installSuccess): ?>
       <div class="alert-ok">
@@ -187,7 +187,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $allPrereqsPassed) {
             </div>
             <div>
               <label>دامنه رسمی سایت (APP_URL) *</label>
-              <input type="url" name="canonical_domain" placeholder="https://coach-domain.ir" dir="ltr" required />
+              <input type="url" name="canonical_domain" placeholder="https://gym.shayran.ir" dir="ltr" required />
             </div>
           </div>
 
@@ -195,7 +195,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $allPrereqsPassed) {
           <div class="grid">
             <div>
               <label>نام برند / آکادمی *</label>
-              <input type="text" name="brand_name" placeholder="آکادمی تخصصی مربی" required />
+              <input type="text" name="brand_name" placeholder="GYM" required />
             </div>
             <div>
               <label>نام و نام خانوادگی مربی *</label>

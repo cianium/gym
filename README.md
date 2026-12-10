@@ -1,9 +1,9 @@
-<!-- ARASH FITNESS | Product showcase + engineering field guide -->
+<!-- GYM | Product showcase + engineering field guide -->
 <div align="center">
 
-<img src="docs/branding/arash-cover.svg" alt="ARASH FITNESS — The coaching operating system" width="100%">
+<img src="docs/assets/gym-logo-dark.svg" alt="GYM — Fitness management platform" width="260">
 
-# ARASH FITNESS
+# GYM
 
 **A premium digital coaching platform for independent fitness businesses.**
 
@@ -334,7 +334,7 @@ For project discussion, use the [repository issues](https://github.com/cianium/g
 
 <div align="center">
 
-**ARASH FITNESS**
+**GYM**
 
 ### Build the athlete. Empower the coach. Elevate the business.
 
@@ -342,6 +342,6 @@ Maintained by **[cianium](https://github.com/cianium)**
 
 <sub>Independent coaching · Product engineering · Built for the long run</sub>
 
-[Back to top](#arash-fitness)
+[Back to top](#gym)
 
 </div>

@@ -1,8 +1,8 @@
-# FTA — Original Product Restoration RC3
+# GYM — Static review candidate
 
 **Status: static review candidate; NOT production software or a Next.js/NestJS migration.**
 
-Built from the real AI Studio design and 2.3.2 React bundles and Blade-derived athlete / coach screens. Preserve the black/gold original Home, Shop, Explore, Account, Smart Card and Admin Studio; don't replace them with the generic dashboard. All data is fictional. The preview is NOT authentication or authorization for real records. Do not enter actual personal details or passwords. Real payment, SMS, upload/download, backup/restore and unsupported operations are disabled. Comments are queued in local demo state; complete moderation is not implemented. No production backend is connected.
+Built from the real AI Studio design and 2.3.2 React bundles and Blade-derived athlete / coach screens. Preserve the dark/orange Home, Shop, Explore, Account, Smart Card and Admin Studio; don't replace them with the generic dashboard. All data is fictional. The preview is NOT authentication or authorization for real records. Do not enter actual personal details or passwords. Real payment, SMS, upload/download, backup/restore and unsupported operations are disabled. Comments are queued in local demo state; complete moderation is not implemented. No production backend is connected.
 
 ## Review
 Extract all files into the same directory and serve over HTTP. Open `review.html` for the route index, or `index.html` for the original public UI. Hash routes include `#/shop`, `#/explore`, `#/account` (also `#/profile`), `#/cart`, `#/admin`. Standalone pages: `athlete.html`, `athlete-register.html`, `coach-athletes.html`, `coach-schedule.html`. Mock OTP 123456. Registration redirects to the athlete portal. Admin state changes and interactions are local; browser storage can be cleared to reset. RC2 uses a new storage key. The small demo-only notice is intentionally visible. Font fallback depends on browser; exact visual fidelity not certified.
