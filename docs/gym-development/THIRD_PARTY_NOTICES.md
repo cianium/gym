@@ -1,0 +1,2 @@
+# Third-party intake register
+No new third-party runtime dependencies, source or assets added by this phase. Existing dependency notices need separate review. Candidate license observations: GymMane GPL-3.0 (behavioral reference only, no code reuse); Filament MIT and Workout.lol MIT (retain copyright/license if used); Free Exercise DB Unlicense (verify upstream data/images separately). Commercial/enterprise components not approved. This is not a legal clearance or a complete dependency notice file.
