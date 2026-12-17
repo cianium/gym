@@ -114,6 +114,8 @@ class AdminHardeningTest extends TestCase
     {
         $admin = $this->admin();
         $original = app()->environment();
+        $previousReset = config('services.fitness.allow_demo_content_reset');
+        config()->set('services.fitness.allow_demo_content_reset', true);
         app()->instance('env', 'production');
         try {
             $request = Request::create('/api/v1/admin/reset', 'POST');
@@ -123,6 +125,7 @@ class AdminHardeningTest extends TestCase
             $this->assertSame('PRODUCTION_RESET_DISABLED', $result->getData(true)['code']);
         } finally {
             app()->instance('env', $original);
+            config()->set('services.fitness.allow_demo_content_reset', $previousReset);
         }
         foreach (['/admin', '/coach/athletes', '/coach/schedule'] as $path) {
             $response = (new ApplySecurityHeaders)->handle(Request::create($path), fn () => response('ok'));

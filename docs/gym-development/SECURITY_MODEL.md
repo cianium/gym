@@ -34,3 +34,7 @@ CI job 153934172026 resolved 25 updates, no installations/removals, no root mani
 | symfony/uid | v7.4.21 | v7.4.26 |
 | symfony/var-dumper | v7.4.24 | v7.4.26 |
 | laravel/pint | v1.32.1 | v1.33.0 |
+
+## Reset and scoped authorization findings
+Existing reset route protected by admin TOTP/CSRF middleware and production denial. Previous non-production check insufficient for staging copies. New guard requires explicit configuration AND local/testing/demo environment; production denial remains absolute. Product seed uses firstOrCreate so existing archived purchased program is not overwritten. Test only on disposable DB.
+TrainingPlanAdminController and CoachMessageController expose all athlete records to the current global admin role by design; coach-specific scope must precede expansion of roles. Athlete portal filters plans/progress by authenticated athlete, plan publication and locking. Booking slot locking and active-slot checks present. No claim of full RBAC or complete controller audit.

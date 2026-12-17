@@ -361,6 +361,12 @@ class AdminStateController
             return response()->json(['error' => 'بازنشانی داده‌های آزمایشی در محیط واقعی مجاز نیست.', 'code' => 'PRODUCTION_RESET_DISABLED'], 403);
         }
 
+        // A non-production APP_ENV alone does not establish that the database is disposable.
+        if (! app()->environment('local', 'testing', 'demo')
+            || config('services.fitness.allow_demo_content_reset') !== true) {
+            return response()->json(['error' => 'بازنشانی فقط در محیط نمایشی مجاز و با فعال‌سازی صریح امکان‌پذیر است.', 'code' => 'DEMO_RESET_DISABLED'], 403);
+        }
+
         $actor = (string) ($request->user()?->email ?? 'admin');
         $ipAddress = (string) $request->ip();
 

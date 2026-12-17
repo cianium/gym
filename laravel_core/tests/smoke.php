@@ -32,6 +32,7 @@ $setEnvironment = static function (string $key, string $value): void {
 
 foreach ([
     'APP_ENV' => 'testing',
+    'GYM_ALLOW_DEMO_CONTENT_RESET' => 'true',
     'APP_DEBUG' => 'false',
     'APP_KEY' => 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
     'DB_CONNECTION' => 'sqlite',

@@ -415,8 +415,20 @@ class SecurityAndRecoveryTest extends TestCase
         $this->assertTrue($validator->errors()->has('dbHost'));
     }
 
+    public function test_content_reset_is_disabled_without_explicit_demo_opt_in(): void
+    {
+        config()->set('services.fitness.allow_demo_content_reset', false);
+        $brand = BrandSetting::create(['brand_name' => 'Preserved brand']);
+        $request = Request::create('/api/v1/admin/reset', 'POST');
+        $response = app(AdminStateController::class)->reset($request);
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame('DEMO_RESET_DISABLED', $response->getData(true)['code']);
+        $this->assertSame('Preserved brand', $brand->fresh()->brand_name);
+    }
+
     public function test_content_reset_preserves_commerce_and_archives_purchased_products(): void
     {
+        config()->set('services.fitness.allow_demo_content_reset', true);
         $admin = User::create([
             'name' => 'Admin',
             'username' => 'owner',
@@ -463,6 +475,16 @@ class SecurityAndRecoveryTest extends TestCase
             'qty' => 1,
         ]);
 
+        // The stock demo ID may already identify a customized purchased product.
+        Product::create([
+            'id' => 'prod-digital-hypertrophy', 'type' => 'digital', 'title' => 'Purchased custom program',
+            'price_toman' => 234567, 'description' => 'Keep original content', 'status' => 'published',
+        ]);
+        OrderItem::create([
+            'order_id' => $order->id, 'product_id' => 'prod-digital-hypertrophy',
+            'title' => 'Purchased custom program', 'type' => 'digital', 'unit_price_toman' => 234567, 'qty' => 1,
+        ]);
+
         $request = Request::create('/api/v1/admin/reset', 'POST');
         $request->setUserResolver(fn () => $admin);
         $response = app(AdminStateController::class)->reset($request);
@@ -471,7 +493,12 @@ class SecurityAndRecoveryTest extends TestCase
         $this->assertTrue(Order::whereKey('order-1')->exists());
         $this->assertFalse(Product::whereKey('disposable-product')->exists());
         $this->assertTrue((bool) Product::whereKey('purchased-product')->value('is_archived'));
-        $this->assertTrue(Product::whereKey('prod-digital-hypertrophy')->exists());
+        $seedProduct = Product::findOrFail('prod-digital-hypertrophy');
+        $this->assertTrue($seedProduct->is_archived);
+        $this->assertSame('archived', $seedProduct->status);
+        $this->assertSame('Purchased custom program', $seedProduct->title);
+        $this->assertSame(234567, $seedProduct->price_toman);
+        $this->assertSame('Keep original content', $seedProduct->description);
         $this->assertTrue(BrandSetting::exists());
         $this->assertTrue(AuditLog::where('action', 'ADMIN_CONTENT_RESET')->exists());
     }

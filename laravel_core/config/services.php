@@ -6,6 +6,8 @@ return [
     'fitness' => [
         'require_verified_checkout' => true,
         'require_idempotency_key' => true,
+        // Enable only for a verified disposable local/testing/demo database.
+        'allow_demo_content_reset' => env('GYM_ALLOW_DEMO_CONTENT_RESET', false) === true,
         'backup_encryption_key' => env('BACKUP_ENCRYPTION_KEY', ''),
     ],
     'athlete_sms' => [

@@ -59,7 +59,8 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        Product::updateOrCreate(
+        // Never overwrite or republish a purchased/archived product sharing the demo ID.
+        Product::firstOrCreate(
             ['id' => 'prod-digital-hypertrophy'],
             [
                 'type' => 'digital',

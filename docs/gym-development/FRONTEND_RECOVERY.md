@@ -1,0 +1,14 @@
+# Editable frontend recovery — evidence, 2026-12-17
+Baseline runtime: Laravel compiled assets + Blade/JS athlete, coach and access portals. Developer has no frontend package manifest or TSX source.
+## Candidate A — November 15 archive
+arash-athletic-luxury-nov-15-2026-6-12-18-pm.zip contains React/Vite 2.2.0, package-lock.json (64855 bytes), 21 TSX + 9 TS, src/App.tsx, source views/components, server.ts (Express), tests/security.test.ts. Vite build script exists; no dependency install or build executed here. Express backend not a candidate for production. Source API adapter src/api/mockGateway.ts uses same-origin requests, CSRF, localStorage migration; route inventory lacks current OTP/TOTP flow and standalone athlete/coach portals. API names alone do not prove parity.
+Nested ZIP inventory (read-only):
+- release/white-label-fitness-v2.2.0-source.zip: 140 files, 29 editable TS/TSX candidates, hash prefix f143597ba28e7ac5.
+- ARASH_FINAL_SOURCE.zip and release/ARASH_FINAL_SOURCE.zip: identical hash prefix 2a31f4b129d2f59c, 148 files, 29 editable TS/TSX candidates.
+- ARASH_PRODUCTION.zip and release/ARASH_PRODUCTION.zip: identical hash prefix fcfc4f771621df1f, 94 files, no editable TS/TSX.
+- embedded secure-checkout staging ZIP: hash prefix 55bcbfdaf18b8b8a, 6031 files, compiled Laravel snapshot; matches supplied staging archive prefix.
+Full nested code and asset-license audit pending.
+## Candidate B — FTA integration branch
+Pinned da8ebbd9d8de4b113d1184593d3148bba86884a7, fta-v3/web-original. README explicitly identifies an isolated preview based on November 15 source and synthetic fixtures, not a production replacement. src/api/demoFetch.ts always uses browser demo runtime; mockGateway calls demoFetch; workspace proxy targets isolated local NestJS port 4000 using separate session and UUID contracts. Original login adapter expects authenticated response in one call; Laravel requires TOTP challenge and separate verification. No production adoption of demo runtime or workspace proxy.
+## Decision and acceptance
+Prefer recovery of reusable original view components into a standalone React/Vite candidate tied to current Laravel APIs; no second backend or production demo fallback. Do not copy stale source wholesale. First document existing current screens/flows (public home, shop, Explore, admin, OTP/TOTP auth, athlete orders/plans/progress, coach calendar/messages, checkout/download, installer and backup). Map API requests and response/error semantics, preserve current styles and accessibility, migrate incremental routes, pin audited dependency lock, compare browser screenshots at 360/390/430 and desktop; require live disposable Laravel integration, cross-role denial and verified checkout. Keep compiled runtime until parity is established. Source restoration remains blocked pending build and real contract tests.

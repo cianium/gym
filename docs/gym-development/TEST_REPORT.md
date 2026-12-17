@@ -7,3 +7,6 @@ Browser-preview success; Laravel job failed at Composer audit (33 advisories / 9
 
 ## Run 49942595128 candidate evidence
 Standalone white-label guard and inventory tests passed in CI. Original Laravel job still failed old locked audit. Dependency candidate job passed Composer resolution, audit (zero advisories), validation and export. Candidate digest verified. Full tests of refreshed lock pending.
+
+## Verified lock commit 0b4a91afee35f6b4e3459647e4e8514e97e07496
+CI run https://github.com/cianium/gym/actions/runs/49942925835: all 3 jobs success. Laravel job 153935299427 reported OK (56 tests, 365 assertions), with Composer audit, JS/PHP syntax, route security, checkout, static regression and white-label classification tests successful. Browser-preview job success. This is CI evidence, not production E2E. Subsequent demo reset patch has new regression assertions and awaits CI.
