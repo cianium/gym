@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Models\TrainingPlan;
 use App\Models\TrainingProgress;
 use App\Models\User;
+use App\Services\Training\ExerciseCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -82,6 +83,7 @@ class TrainingPlanAdminController
 
     private function validated(Request $request): array
     {
+        $catalog = app(ExerciseCatalog::class);
         return $request->validate([
             'athlete_id' => ['required', 'integer', 'exists:users,id'],
             'title' => ['required', 'string', 'max:180'],
@@ -90,6 +92,11 @@ class TrainingPlanAdminController
             'sessions.*.day' => ['required', 'string', 'max:80', 'distinct:strict'],
             'sessions.*.exercises' => ['required', 'array', 'min:1', 'max:40'],
             'sessions.*.exercises.*.name' => ['required', 'string', 'max:180'],
+            'sessions.*.exercises.*.exercise_id' => ['bail', 'nullable', 'string', 'max:180', static function (string $attribute, mixed $value, \Closure $fail) use ($catalog): void {
+                if (! $catalog->contains($value)) {
+                    $fail('حرکت انتخاب‌شده در بانک حرکات وجود ندارد.');
+                }
+            }],
             'sessions.*.exercises.*.sets' => ['nullable', 'integer', 'min:1', 'max:30'],
             'sessions.*.exercises.*.reps' => ['nullable', 'string', 'max:60'],
             'starts_on' => ['nullable', 'date_format:Y-m-d'],

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\TrainingPlan;
+use App\Http\Middleware\VerifyAdminCsrfToken;
 use App\Services\Training\ExerciseCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -46,5 +48,26 @@ final class ExerciseCatalogTest extends TestCase
         $this->getJson('/api/v1/admin/exercises?page=0')->assertUnprocessable();
         $this->get('/coach/exercises?q=Squat')->assertOk()->assertSee('بانک حرکات ورزشی')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function test_plan_accepts_known_catalog_id_and_preserves_legacy_custom_exercises(): void
+    {
+        $this->withoutMiddleware(VerifyAdminCsrfToken::class);
+        $admin = User::create(['name' => 'Coach', 'phone' => '09120000983', 'email' => 'plan-catalog@example.test', 'role' => 'admin', 'password' => 'SyntheticPassword123!']);
+        $athlete = User::create(['name' => 'Athlete', 'phone' => '09120000984', 'role' => 'athlete', 'password' => 'SyntheticPassword123!']);
+        $this->actingAsAdmin($admin);
+        $payload = ['athlete_id' => $athlete->id, 'title' => 'Catalogue test', 'status' => 'draft', 'sessions' => [['day' => 'Monday', 'exercises' => [
+            ['name' => '3/4 Sit-Up', 'exercise_id' => '3_4_Sit-Up', 'sets' => 3, 'reps' => '12'],
+            ['name' => 'Custom exercise', 'sets' => 2, 'reps' => '8'],
+        ]]]];
+        $id = $this->postJson('/api/v1/admin/training-plans', $payload)->assertCreated()
+            ->assertJsonPath('plan.sessions.0.exercises.0.exercise_id', '3_4_Sit-Up')->json('plan.id');
+        $this->assertSame('Custom exercise', TrainingPlan::findOrFail($id)->sessions[0]['exercises'][1]['name']);
+        $payload['sessions'][0]['exercises'][0]['exercise_id'] = 'unknown-catalog-id';
+        $this->putJson('/api/v1/admin/training-plans/'.$id, $payload)->assertUnprocessable();
+        $this->assertSame('3_4_Sit-Up', TrainingPlan::findOrFail($id)->sessions[0]['exercises'][0]['exercise_id']);
+        unset($payload['sessions'][0]['exercises'][0]['exercise_id']);
+        $this->putJson('/api/v1/admin/training-plans/'.$id, $payload)->assertOk();
+        $this->assertArrayNotHasKey('exercise_id', TrainingPlan::findOrFail($id)->sessions[0]['exercises'][0]);
     }
 }

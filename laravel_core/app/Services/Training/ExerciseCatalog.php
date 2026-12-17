@@ -11,6 +11,7 @@ final class ExerciseCatalog
     public const PAGE_SIZE = 24;
 
     private ?array $records = null;
+    private ?array $byId = null;
 
     public function records(): array
     {
@@ -22,6 +23,12 @@ final class ExerciseCatalog
             $this->records = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         }
         return $this->records;
+    }
+
+    public function contains(string $id): bool
+    {
+        $this->byId ??= array_column($this->records(), null, 'id');
+        return isset($this->byId[$id]);
     }
 
     public function facets(): array

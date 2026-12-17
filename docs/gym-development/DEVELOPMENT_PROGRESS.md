@@ -12,3 +12,6 @@ CI for security lock commit passed: 56 tests, 365 assertions, browser preview an
 
 ## First exercise catalogue increment
 Imported 880 records of factual exercise metadata from pinned Free Exercise DB; no images or instructions. Added read-only authenticated admin catalogue API and coach page with search, category/equipment/level/muscle filters, bounded pagination and a link from coach athletes. No database or payment change. New tests for filtering, access, headers and input validation; verify CI on this commit. Plan-builder integration, localization of names, media review and live workout remain pending. Architecture and commercial product gates still open.
+
+## Catalogue-linked plan editor and dependency refresh
+Optional validated stable exercise_id is persisted in existing sessions JSON; no schema migration. Existing manual exercises remain accepted. Coach editor can query catalogue and select result, clearing the ID if the name is edited manually. Invalid web filters redirect to the catalogue. Updated Guzzle 7.19.0 → 7.19.1 from real Composer audit candidate, only package version changed; full CI pending.

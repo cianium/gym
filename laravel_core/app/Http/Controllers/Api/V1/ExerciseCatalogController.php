@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ExerciseCatalogController
@@ -37,7 +38,11 @@ final class ExerciseCatalogController
         if (! AdminAccess::permitted($request->user(), $request)) {
             return redirect('/admin');
         }
-        $filters = $this->filters($request, $catalog);
+        try {
+            $filters = $this->filters($request, $catalog);
+        } catch (ValidationException $e) {
+            return redirect()->route('coach.exercises')->withErrors($e->errors());
+        }
         return response()->view('coach-exercises', [
             'filters' => $filters,
             'catalog' => $catalog->search($filters),

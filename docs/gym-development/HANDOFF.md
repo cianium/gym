@@ -13,3 +13,6 @@ Full CI 49942925835 for 0b4a91afee35f6b4e3459647e4e8514e97e07496 completed succe
 
 ## Exercise catalogue increment
 First external data import is metadata-only (880 records). New route /coach/exercises and /api/v1/admin/exercises; protected with existing admin TOTP policy. Verify full CI on new HEAD. Next integrate stable exercise IDs into the existing training plan editor without breaking legacy free-text plans; review images and instruction rights, localize names, then organization/RBAC, plans and financial foundation. No deploy or main merge.
+
+## Linked plan checkpoint
+Catalogue IDs are optional, validated server-side and saved in existing JSON sessions; no schema or legacy free-text plan change. Guzzle candidate lock applied from verified CI. Next validate new CI, then exercise localization/media, recover original frontend source incrementally and organization/role foundation. No production operations.

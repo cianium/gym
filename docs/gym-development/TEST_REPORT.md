@@ -10,3 +10,5 @@ Standalone white-label guard and inventory tests passed in CI. Original Laravel 
 
 ## Verified lock commit 0b4a91afee35f6b4e3459647e4e8514e97e07496
 CI run https://github.com/cianium/gym/actions/runs/49942925835: all 3 jobs success. Laravel job 153935299427 reported OK (56 tests, 365 assertions), with Composer audit, JS/PHP syntax, route security, checkout, static regression and white-label classification tests successful. Browser-preview job success. This is CI evidence, not production E2E. Subsequent demo reset patch has new regression assertions and awaits CI.
+
+CI 50062378346 candidate job 154336248977 reported one advisory on Guzzle, resolved to 7.19.1, audit zero. Candidate SHA256 matched 545ac7fb09ed3467eed7cc469d7b828004d964636c4fc7bf6ba916ff5d1ab873. New catalogue and plan editor tests added; verify new HEAD CI.
