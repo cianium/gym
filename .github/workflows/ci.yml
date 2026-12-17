@@ -70,6 +70,11 @@ jobs:
       - name: GYM brand and module integrity
         run: node laravel_core/tests/brand_integrity.mjs
 
+      - name: White-label migration classification and audit inventory tests
+        run: |
+          php laravel_core/tests/brand_migration_guard.php
+          python3 -m unittest discover -s docs/gym-development/tools -p 'test_*.py'
+
       - name: Install Composer dependencies
         run: composer install --working-dir=laravel_core --no-interaction --prefer-dist --no-progress
 
@@ -134,3 +139,46 @@ jobs:
           path: browser-qa/
           if-no-files-found: ignore
           retention-days: 7
+
+  dependency-candidate:
+    # Resolve a candidate in CI only; never push or bypass the locked audit.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/Developer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: ctype, curl, fileinfo, filter, gd, hash, iconv, json, mbstring, openssl, pdo, pdo_mysql, session, tokenizer, xml, dom, pcntl
+          coverage: none
+      - name: Resolve audited dependency candidate
+        id: resolve
+        working-directory: laravel_core
+        run: |
+          set -Eeuo pipefail
+          if composer audit --locked; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          composer update guzzlehttp/guzzle laravel/framework laravel/pint symfony/error-handler symfony/http-foundation symfony/http-kernel symfony/mailer symfony/mime symfony/routing --with-all-dependencies --no-install --no-scripts --no-plugins --no-interaction --prefer-dist
+          composer audit --locked
+          composer validate --no-check-publish
+          git diff --exit-code -- composer.json
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Export candidate lock for review
+        if: steps.resolve.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gym-audited-composer-lock
+          path: laravel_core/composer.lock
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record candidate digest and machine-readable lock
+        if: steps.resolve.outputs.changed == 'true'
+        working-directory: laravel_core
+        run: |
+          sha256sum composer.lock
+          sed 's/^/GYM_LOCK|/' composer.lock

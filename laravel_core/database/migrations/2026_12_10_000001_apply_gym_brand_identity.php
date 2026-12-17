@@ -1,12 +1,19 @@
 <?php
 declare(strict_types=1);
+use App\Services\Branding\LegacyDefaultBrand;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void {
         if (!Schema::hasTable('brand_settings')) { return; }
-        foreach (DB::table('brand_settings')->get() as $row) {
+        DB::transaction(function (): void {
+            // Single-tenant installation; preserve ambiguous or customized data.
+            $rows = DB::table('brand_settings')->lockForUpdate()->get();
+            if ($rows->count() !== 1 || ! LegacyDefaultBrand::matches($rows->first())) {
+                return;
+            }
+            $row = $rows->first();
             $domain = trim((string) $row->canonical_domain);
             $domain = in_array($domain, ['', 'https://coach-domain.ir', 'https://your-coach-domain.ir'], true) ? 'https://gym.shayran.ir' : rtrim($domain, '/');
             $share = $domain . '/assets/gym-share.png';
@@ -24,13 +31,19 @@ return new class extends Migration {
                 'canonical_domain' => $domain, 'share_image_url' => $share, 'footer_copyright' => 'تمامی حقوق برای GYM محفوظ است.',
                 'theme_tokens' => json_encode($tokens, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]);
-        }
-        // Only replace known legacy brand strings, never the owner's custom copy or coach identity.
-        if (Schema::hasTable('page_sections')) {
-            DB::table('page_sections')->where('id', 'footer-bg')->where('kicker', 'ARASH ATHLETIC LUXURY')->update(['kicker' => 'GYM']);
-            DB::table('page_sections')->where('id', 'footer-bg')->where('title', 'آکادمی و استودیو تخصصی عملکرد ورزشی آرش کاظمی')->update(['title' => 'GYM']);
-            DB::table('page_sections')->where('id', 'footer-bg')->where('subtitle', 'تمامی حقوق برای پلتفرم رسمی آرش کاظمی محفوظ است · طراحی موبایل‌فرست')->update(['subtitle' => 'تمامی حقوق برای GYM محفوظ است.']);
-        }
+            // Only the exact stock footer is eligible; preserve partially edited copy.
+            if (Schema::hasTable('page_sections')) {
+                DB::table('page_sections')->where('id', 'footer-bg')
+                    ->where('kicker', 'ARASH ATHLETIC LUXURY')
+                    ->where('title', 'آکادمی و استودیو تخصصی عملکرد ورزشی آرش کاظمی')
+                    ->where('subtitle', 'تمامی حقوق برای پلتفرم رسمی آرش کاظمی محفوظ است · طراحی موبایل‌فرست')
+                    ->update([
+                        'kicker' => 'GYM',
+                        'title' => 'GYM',
+                        'subtitle' => 'تمامی حقوق برای GYM محفوظ است.',
+                    ]);
+            }
+        });
     }
     public function down(): void {
         // Branding values are user data. Restore a pre-release database backup
