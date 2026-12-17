@@ -4,3 +4,6 @@ Next: get isolated checkout of current Developer, run python3 docs/gym-developme
 
 ## Follow-up checkpoint
 Prior HEAD 8bf81adb70a5fb2da8c3ec9e7cb8a4d4d28de998. Resolve new HEAD from Git. Read CI dependency-candidate output/artifact; if successful, verify digest, review lock diff and commit only the audited lock to Developer, rerun full CI. Never disable audit. Verify new white-label fixture tests on disposable MySQL. Applied brand migration history remains unknown; do not re-run or repair production. Continue frontend recovery, role scoping and full audit after P0 gates. NO-GO.
+
+## Dependency lock checkpoint
+Candidate source run 49942595128 job 153934172026; audited lock digest 70593a62d66b91bbeec0c1138bfd5cc6d7e71947a309664c5f514069314b5179; 25 updates only. New HEAD resolves via Git. Check full CI on lock commit; review failures before further feature development. Preserve main/VPS/production.

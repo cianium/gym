@@ -4,3 +4,6 @@ New read-only inventory script: local synthetic temporary Git repo unittest exec
 
 ## Run 49925459894
 Browser-preview success; Laravel job failed at Composer audit (33 advisories / 9 packages); subsequent PHP/MySQL steps skipped. https://github.com/cianium/gym/actions/runs/49925459894 . Local PHP 8.4 classification test: 17 cases passed (same matcher and fixture logic; standalone require path adapted for sandbox). New database integration tests not executed locally. New CI pending.
+
+## Run 49942595128 candidate evidence
+Standalone white-label guard and inventory tests passed in CI. Original Laravel job still failed old locked audit. Dependency candidate job passed Composer resolution, audit (zero advisories), validation and export. Candidate digest verified. Full tests of refreshed lock pending.
