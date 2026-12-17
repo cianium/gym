@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\TrainingPlanAdminController;
 use App\Http\Controllers\Api\V1\CoachScheduleController;
 use App\Http\Controllers\Api\V1\CoachMessageController;
 use App\Http\Controllers\Api\V1\CoachLeadController;
+use App\Http\Controllers\Api\V1\ExerciseCatalogController;
 
 /*
 |--------------------------------------------------------------------------
@@ -162,6 +163,7 @@ Route::prefix('v1/admin')->middleware(['admin.auth', 'admin.csrf'])->group(funct
     Route::get('/athletes', [TrainingPlanAdminController::class, 'athletes']);
     Route::post('/athletes', [TrainingPlanAdminController::class, 'createAthlete']);
     Route::get('/training-plans', [TrainingPlanAdminController::class, 'index']);
+    Route::get('/exercises', [ExerciseCatalogController::class, 'index'])->middleware('throttle:60,1');
     Route::get('/athletes/{athlete}/progress', [TrainingPlanAdminController::class, 'athleteProgress']);
     Route::post('/training-plans', [TrainingPlanAdminController::class, 'store']);
     Route::put('/training-plans/{plan}', [TrainingPlanAdminController::class, 'update']);

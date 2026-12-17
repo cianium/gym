@@ -10,3 +10,6 @@ Candidate source run 49942595128 job 153934172026; audited lock digest 70593a62d
 
 ## Security baseline checkpoint
 Full CI 49942925835 for 0b4a91afee35f6b4e3459647e4e8514e97e07496 completed successfully: 56 PHPUnit tests/365 assertions, all 3 jobs green; locked Composer audit clean. New patch adds explicit demo reset opt-in, preserves purchased products with seed IDs, and records frontend recovery findings. Check CI for the new HEAD before treating it as verified. PHASE 00 still open: no production changes; finish source parity, full authorization/schema review, market and dependency provenance, and weighted criteria. See FRONTEND_RECOVERY.md and FINANCIAL_ARCHITECTURE.md.
+
+## Exercise catalogue increment
+First external data import is metadata-only (880 records). New route /coach/exercises and /api/v1/admin/exercises; protected with existing admin TOTP policy. Verify full CI on new HEAD. Next integrate stable exercise IDs into the existing training plan editor without breaking legacy free-text plans; review images and instruction rights, localize names, then organization/RBAC, plans and financial foundation. No deploy or main merge.

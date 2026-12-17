@@ -31,7 +31,7 @@ final class ApplySecurityHeaders
         // The bootstrap endpoint can contain private admin data depending on the
         // session. Never let shared proxies or browsers retain a personalized copy.
         // Apply the same policy to order, authentication and installer APIs.
-        if ($request->is('admin', 'admin/*', 'coach/athletes', 'coach/schedule', 'athlete', 'athlete/*', 'account', 'payment/result', 'api/v1/bootstrap')
+        if ($request->is('admin', 'admin/*', 'coach/athletes', 'coach/schedule', 'coach/exercises', 'athlete', 'athlete/*', 'account', 'payment/result', 'api/v1/bootstrap')
             || $request->is('api/v1/admin/*')
             || $request->is('api/v1/auth/*')
             || $request->is('api/v1/athlete/*')
@@ -48,7 +48,7 @@ final class ApplySecurityHeaders
             $response->headers->set('Pragma', 'no-cache');
             $response->headers->set('Expires', '0');
         }
-        if ($request->is('admin', 'admin/*', 'install', 'install/*', 'athlete', 'athlete/*', 'coach/athletes', 'coach/schedule', 'account', 'account/*', 'cart', 'checkout', 'payment/*', 'order/*', 'orders/*', 'api/*')) {
+        if ($request->is('admin', 'admin/*', 'install', 'install/*', 'athlete', 'athlete/*', 'coach/athletes', 'coach/schedule', 'coach/exercises', 'account', 'account/*', 'cart', 'checkout', 'payment/*', 'order/*', 'orders/*', 'api/*')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
             $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
         }

@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Training;
+
+use RuntimeException;
+
+final class ExerciseCatalog
+{
+    public const PAGE_SIZE = 24;
+
+    private ?array $records = null;
+
+    public function records(): array
+    {
+        if ($this->records === null) {
+            $json = file_get_contents(resource_path('exercise-catalog/exercises.json'));
+            if ($json === false) {
+                throw new RuntimeException('Exercise catalogue unavailable.');
+            }
+            $this->records = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        }
+        return $this->records;
+    }
+
+    public function facets(): array
+    {
+        $result = ['category' => [], 'equipment' => [], 'level' => [], 'muscle' => []];
+        foreach ($this->records() as $row) {
+            foreach (['category', 'equipment', 'level'] as $field) {
+                if (is_string($row[$field]) && $row[$field] !== '') {
+                    $result[$field][$row[$field]] = $row[$field];
+                }
+            }
+            foreach (array_merge($row['primaryMuscles'], $row['secondaryMuscles']) as $muscle) {
+                $result['muscle'][$muscle] = $muscle;
+            }
+        }
+        foreach ($result as &$values) {
+            sort($values, SORT_STRING);
+        }
+        unset($values);
+        return $result;
+    }
+
+    public function search(array $filters): array
+    {
+        $query = mb_strtolower(trim($filters['q'] ?? ''));
+        $matches = array_values(array_filter($this->records(), static function (array $row) use ($filters, $query): bool {
+            if ($query !== '' && ! str_contains(mb_strtolower($row['name'].' '.$row['id']), $query)) {
+                return false;
+            }
+            foreach (['category', 'equipment', 'level'] as $field) {
+                if (! empty($filters[$field]) && $row[$field] !== $filters[$field]) {
+                    return false;
+                }
+            }
+            return empty($filters['muscle']) || in_array($filters['muscle'], array_merge($row['primaryMuscles'], $row['secondaryMuscles']), true);
+        }));
+        usort($matches, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']) ?: strcmp($a['id'], $b['id']));
+        $total = count($matches);
+        $last = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($last, max(1, (int) ($filters['page'] ?? 1)));
+        return [
+            'data' => array_slice($matches, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE),
+            'total' => $total,
+            'page' => $page,
+            'last_page' => $last,
+            'per_page' => self::PAGE_SIZE,
+            'facets' => $this->facets(),
+        ];
+    }
+}

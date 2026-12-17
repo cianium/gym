@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\WebEntryController;
+use App\Http\Controllers\Api\V1\ExerciseCatalogController;
 use App\Services\Auth\AdminAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,8 @@ Route::get('/admin', function (Request $request, WebEntryController $entry) {
 });
 Route::get('/coach/athletes', fn () => response()->view('coach-athletes')->header('Cache-Control', 'no-store, private'));
 Route::get('/coach/schedule', fn () => response()->view('coach-schedule')->header('Cache-Control', 'no-store, private')); 
+
+Route::get('/coach/exercises', [ExerciseCatalogController::class, 'page'])->name('coach.exercises')->middleware('throttle:60,1');
 
 // Dynamic White-Label SEO & SPA Entry Routes (Homepage, Products, Posts, Profile, Shop, Explore, Admin, Installer)
 Route::get('/', [WebEntryController::class, 'show']);

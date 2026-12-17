@@ -9,3 +9,6 @@ Verified CI 49925459894: browser-preview passed, laravel failed Composer audit; 
 
 ## Verified baseline and follow-up
 CI for security lock commit passed: 56 tests, 365 assertions, browser preview and audit. New scoped demo reset guard and non-overwriting seed behavior; tests added, runtime verification pending. Nested archive intake and editable frontend API gaps recorded. Financial event map draft created without changing payment schema or selecting a second ledger. No production operations. Phase 00 still in progress.
+
+## First exercise catalogue increment
+Imported 880 records of factual exercise metadata from pinned Free Exercise DB; no images or instructions. Added read-only authenticated admin catalogue API and coach page with search, category/equipment/level/muscle filters, bounded pagination and a link from coach athletes. No database or payment change. New tests for filtering, access, headers and input validation; verify CI on this commit. Plan-builder integration, localization of names, media review and live workout remain pending. Architecture and commercial product gates still open.
