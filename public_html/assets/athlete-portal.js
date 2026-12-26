@@ -123,6 +123,9 @@
       byId('progress-form').elements.training_plan_id.replaceChildren();
       byId('progress-form').elements.session_day.replaceChildren();
       byId('appointment-note').value = '';
+      closeWorkout();
+      historyRows = [];
+      byId('workout-chart').replaceChildren();
       plans = [];
     }
     athlete = null;
@@ -260,6 +263,223 @@
     byId('progress-hint').textContent = 'ثبت دوباره برای همان برنامه، روز تمرینی و تاریخ، گزارش قبلی را به‌روزرسانی می‌کند.';
   }
 
+  let historyRows = [];
+  let activeWorkout = null;
+  let savingSet = false;
+  let ticker;
+
+  function closeWorkout() {
+    clearInterval(ticker);
+    activeWorkout = null;
+    byId('live-workout').replaceChildren();
+  }
+
+  function displaySet(set) {
+    return number.format(set.reps) + ' تکرار · ' + (set.kg ? number.format(set.kg) + ' کیلوگرم' : 'بدون وزنه');
+  }
+
+  function openWorkout(plan, session, day, log) {
+    if (savingSet) return;
+    if (log && log.version !== plan.session_version) {
+      feedback(sectionFeedback('training'), 'برنامه عوض شده است. ست‌های قبلی در سوابق قابل مشاهده‌اند.', 'error');
+      return;
+    }
+    closeWorkout();
+    const state = activeWorkout = { log };
+    const root = byId('live-workout');
+    const panel = element('fieldset', undefined, 'live-box');
+    const status = element('p', '', 'feedback');
+    status.setAttribute('role','status');
+    const title = element('legend', plan.title + ' · ' + session.day);
+    const list = element('div', undefined, 'stack');
+    const summary = element('p');
+    const restLabel = element('label','استراحت پس از هر ست (ثانیه)');
+    const rest = element('input');
+    Object.assign(rest,{type:'number',min:0,max:600,step:1,required:true,value:log?.rest ?? 90,inputMode:'numeric'});
+    restLabel.append(rest);
+    const timer = element('div',undefined,'rest-clock');
+    const digits = element('strong');
+    digits.setAttribute('role','timer');
+    let deadline = 0, paused = 0;
+    const pause = button('مکث', () => {
+      if (paused) { deadline = Date.now()+paused; paused = 0; }
+      else { paused = Math.max(0,deadline-Date.now()); deadline = 0; }
+      tick();
+    });
+    function tick() {
+      const remaining = Math.ceil((paused || Math.max(0, deadline-Date.now()))/1000);
+      digits.textContent = remaining ? 'استراحت · ' + number.format(remaining) + ' ثانیه' : 'آمادهٔ ست بعد';
+      pause.textContent = paused ? 'ادامه' : 'مکث';
+      pause.disabled = !remaining;
+      if (deadline && !remaining) {
+        deadline = 0;
+        feedback(status,'استراحت تمام شد.');
+      }
+    }
+    function startRest(seconds) {
+      paused = 0;
+      deadline = seconds ? Date.now()+seconds*1000 : 0;
+      tick();
+    }
+    timer.append(digits,pause,button('۱۵+ ثانیه',()=>{
+      if (paused) paused += 15000;
+      else deadline = Math.max(Date.now(),deadline)+15000;
+      tick();
+    }),button('رد کردن',()=>startRest(0)));
+    ticker = setInterval(tick, 500);
+    tick();
+
+    async function commit(command) {
+      if (savingSet || activeWorkout !== state) return;
+      savingSet = panel.disabled = true;
+      feedback(status,'در حال ذخیره…');
+      try {
+        const { progress } = await post('progress',{
+          training_plan_id:plan.id, session_day:session.day, performed_on:day,
+          workout:{...command, revision:state.log?.revision ?? 0, version:plan.session_version}
+        });
+        if (activeWorkout !== state) return;
+        state.log = progress.workout;
+        historyRows = [progress,...historyRows.filter(row=>row.id!==progress.id)]
+          .sort((a,b)=>b.performed_on.localeCompare(a.performed_on)).slice(0,100);
+        renderHistory();
+        if (command.action==='finish') {
+          closeWorkout();
+          feedback(sectionFeedback('training'),'تمرین ذخیره شد. نمودار پیشرفت به‌روز شد.','success');
+          byId('workout-chart').scrollIntoView({block:'nearest'});
+          return;
+        }
+        showExercise();
+        if (command.action==='add') startRest(command.rest);
+        feedback(status,'تغییرات ذخیره شد.','success');
+      } catch(error) {
+        feedback(status,error.message,'error');
+      } finally { savingSet = panel.disabled = false; }
+    }
+
+    const choose = element('select');
+    choose.setAttribute('aria-label','حرکت جاری');
+    const movements = session.exercises;
+    const done = i => state.log?.exercises[i]?.sets || [];
+    const next = () => movements.findIndex((ex,i)=>done(i).length < Number(ex.sets || 1));
+    choose.selectedIndex = -1;
+    const form = element('form',undefined,'live-set');
+    function input(label,max,step,min) {
+      const wrap = element('label',label);
+      const field = element('input');
+      Object.assign(field,{type:'number',required:true,min,max,step,inputMode:step===1?'numeric':'decimal'});
+      wrap.append(field);
+      form.append(wrap);
+      return field;
+    }
+    const kg = input('وزنه (کیلوگرم)',2000,0.01,0);
+    const reps = input('تکرار',9999,1,1);
+    const submit = element('button','ثبت ست','primary');
+    submit.type = 'submit';
+    let editing = null;
+    const cancel = button('لغو ویرایش',()=>showExercise());
+    form.append(submit,cancel);
+    form.onsubmit = event=>{
+      event.preventDefault();
+      if (!rest.reportValidity()) return;
+      const command = {exercise:choose.selectedIndex, kg:kg.valueAsNumber, reps:reps.valueAsNumber};
+      commit(editing===null ? {...command, action:'add', rest:rest.valueAsNumber} : {...command,action:'edit',set:editing});
+    };
+    function showExercise(index = Math.max(0,choose.selectedIndex)) {
+      editing = null;
+      submit.textContent = 'ثبت ست';
+      cancel.hidden = true;
+      choose.replaceChildren(...movements.map((ex,i)=>new Option(ex.name+' · '+done(i).length+'/'+(ex.sets||'–'),i)));
+      choose.selectedIndex = index;
+      const ex = movements[index], sets = done(index);
+      const all = movements.flatMap((_,i)=>done(i));
+      summary.textContent = number.format(all.length)+' ست ثبت‌شده · حجم وزنه '+number.format(all.reduce((v,s)=>v+s.kg*s.reps,0))+' کیلوگرم';
+      kg.value = sets.at(-1)?.kg ?? 0;
+      reps.value = sets.at(-1)?.reps ?? (/^[1-9]\d{0,3}$/.test(ex.reps) ? ex.reps : '');
+      list.replaceChildren(element('p','هدف مربی · '+(ex.sets || '—')+' ست · '+(ex.reps || '—')+' تکرار','meta'));
+      sets.forEach((set,i)=>{
+        const row = element('div',undefined,'card-actions');
+        row.append(element('span',number.format(i+1)+' · '+displaySet(set)),
+          button('ویرایش',()=>{
+            editing=i;
+            kg.value=set.kg;
+            reps.value=set.reps;
+            submit.textContent='ذخیرهٔ ست '+number.format(i+1);
+            cancel.hidden=false;
+            kg.focus();
+          }),button('حذف',()=>{
+            if (confirm('این ست حذف شود؟')) commit({action:'remove',exercise:index,set:i});
+          }));
+        list.append(row);
+      });
+      finish.disabled = !all.length;
+    }
+    choose.onchange=()=>showExercise();
+    const finish = button('پایان تمرین',()=>{
+      if (confirm((next()>=0?'هنوز ست‌های انجام‌نشده دارید. ':'')+'بعد از پایان امکان ویرایش ست‌ها وجود ندارد. تمرین تمام شود؟')) commit({action:'finish'});
+    });
+    const actions = element('div',undefined,'card-actions');
+    actions.append(button('حرکت بعد',()=>showExercise((choose.selectedIndex+1)%movements.length)),finish,button('بستن',closeWorkout));
+    panel.append(title,summary,restLabel,timer,choose,list,form,status,actions);
+    root.append(panel);
+    showExercise(Math.max(0,next()));
+    root.scrollIntoView({block:'start'});
+  }
+
+  function chart() {
+    const root = byId('workout-chart');
+    const previous = root.querySelector('select')?.value;
+    root.replaceChildren();
+    const series = new Map();
+    for (const entry of [...historyRows].reverse()) {
+      if (!entry.workout?.finished_at) continue;
+      for (const ex of entry.workout.exercises) {
+        if (!ex.sets.length) continue;
+        const key = ex.exercise_id ? 'id:'+ex.exercise_id : 'custom:'+ex.name;
+        if (!series.has(key)) series.set(key,{name:ex.name,days:new Map()});
+        const days = series.get(key).days;
+        const point = days.get(entry.performed_on) || {kg:0,reps:0,volume:0};
+        for (const set of ex.sets) {
+          point.kg=Math.max(point.kg,set.kg);
+          point.reps+=set.reps;
+          point.volume+=set.kg*set.reps;
+        }
+        days.set(entry.performed_on,point);
+      }
+    }
+    root.append(element('h3','روند پیشرفت'));
+    if (!series.size) {
+      root.append(element('p','با پایان اولین تمرین، نمودار هر حرکت اینجا نمایش داده می‌شود.','meta'));
+      return;
+    }
+    const movement=element('select'), metric=element('select'), bars=element('div',undefined,'workout-bars');
+    movement.setAttribute('aria-label','حرکت نمودار');
+    metric.setAttribute('aria-label','شاخص پیشرفت');
+    for (const [key,item] of series) movement.add(new Option(item.name,key));
+    if (series.has(previous)) movement.value=previous;
+    metric.append(new Option('بیشترین وزنه (کیلوگرم)','kg'),new Option('مجموع تکرار','reps'),new Option('حجم تمرین (وزنه × تکرار)','volume'));
+    function draw() {
+      const days=[...series.get(movement.value).days].sort(([a],[b])=>a.localeCompare(b)).slice(-12);
+      const max=Math.max(1,...days.map(([,p])=>p[metric.value]));
+      bars.replaceChildren(...days.map(([day,p])=>{
+        const row=element('div');
+        const bar=element('progress');
+        bar.max=max;
+        bar.value=p[metric.value];
+        bar.setAttribute('aria-label',date(day,false));
+        row.append(element('span',date(day,false)),bar,element('b',number.format(bar.value)));
+        return row;
+      }));
+    }
+    movement.onchange=()=>{
+      metric.value=[...series.get(movement.value).days.values()].some(p=>p.kg)?'kg':'reps';
+      draw();
+    };
+    metric.onchange=draw;
+    root.append(element('p','۱۲ روز آخر هر حرکت از میان ۱۰۰ گزارش اخیر، فقط جلسات پایان‌یافته.','meta'),movement,metric,bars);
+    movement.onchange();
+  }
+
   async function loadTraining() {
     const results = await Promise.allSettled([request('athlete/plans'), loadHistory()]);
     if (results[0].status === 'rejected') throw results[0].reason;
@@ -282,6 +502,16 @@
         }
         detail.append(exercises);
         card.append(detail);
+        if (session.exercises?.length && (!plan.starts_on || plan.starts_on<=today) && (!plan.ends_on || plan.ends_on>=today)) {
+          card.append(button('تمرین امروز · '+session.day,()=>{
+            const entry = historyRows.find(row=>Number(row.training_plan_id)===Number(plan.id) && row.session_day===session.day && row.performed_on===today);
+            if (entry?.workout?.finished_at) {
+              feedback(sectionFeedback('training'),'این تمرین امروز تکمیل شده است. جزئیات را در سوابق ببینید.');
+              return;
+            }
+            openWorkout(plan,session,today,entry?.workout);
+          }));
+        }
       }
       return card;
     });
@@ -292,10 +522,31 @@
 
   async function loadHistory() {
     const { progress } = await request('athlete/progress');
-    const records = progress.map(entry => {
+    historyRows = progress;
+    renderHistory();
+  }
+
+  function renderHistory() {
+    chart();
+    const records = historyRows.map(entry => {
       const card = element('article', undefined, 'card');
       card.append(element('h3', entry.session_day), element('p', date(entry.performed_on, false), 'meta'));
       if (entry.effort != null) card.append(element('p', 'سختی: ' + number.format(entry.effort) + ' از ۱۰'));
+      if (entry.workout) {
+        const log = entry.workout;
+        const detail = element('details');
+        detail.append(element('summary',log.finished_at?'تمرین کامل‌شده':'تمرین در جریان'));
+        for (const ex of log.exercises) {
+          if (ex.sets.length) detail.append(element('p',ex.name+' · '+ex.sets.map(displaySet).join(' / ')));
+        }
+        card.append(detail);
+        if (!log.finished_at) card.append(button('ادامهٔ تمرین',()=>{
+          const plan=plans.find(p=>String(p.id)===String(entry.training_plan_id));
+          const session=plan?.sessions?.find(s=>s.day===entry.session_day);
+          if (session) openWorkout(plan,session,entry.performed_on,log);
+          else feedback(sectionFeedback('training'),'برنامه در دسترس نیست.','error');
+        }));
+      }
       if (entry.notes) card.append(element('p', entry.notes, 'copy-text'));
       return card;
     });

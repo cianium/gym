@@ -57,6 +57,7 @@ const routes=[
   }
  }
  await checkExerciseMap(browser);
+ await checkWorkout(browser);
  }finally{await browser.close();fs.writeFileSync('browser-qa/results.json',JSON.stringify(results,null,2));}
  console.log(JSON.stringify(results,null,2));
  assert.ok(results.length===33&&results.every(r=>r.ok),'One or more browser preview checks failed');
@@ -95,5 +96,58 @@ async function checkExerciseMap(browser) {
      context.drawImage(image,0,0,300,150);
      return context.getImageData(0,0,300,150).data.some((value,i)=>i%4===3 && value>0);
    })));
+ } finally { await page.close(); }
+}
+
+async function checkWorkout(browser) {
+ const page=await browser.newPage({viewport:{width:360,height:800},hasTouch:true});
+ page.setDefaultTimeout(5000);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ const athletePage=fs.readFileSync('laravel_core/resources/views/athlete.blade.php','utf8');
+ const today='2026-12-26';
+ const exercises=[{name:'اسکوات',sets:2,reps:'8'}];
+ let progress=[];
+ try {
+   await page.route('**/*',route=>{
+     const url=new URL(route.request().url());
+     if(url.origin!==origin) return route.abort();
+     if(url.pathname==='/workout-test') return route.fulfill({contentType:'text/html; charset=utf-8',body:athletePage});
+     if(url.pathname.startsWith('/assets/')) return route.continue({url:origin+'/public_html'+url.pathname});
+     if(url.pathname.endsWith('/me')) return route.fulfill({json:{athlete:{id:5,name:'Test'},csrfToken:'fixture'}});
+     if(url.pathname.endsWith('/plans')) return route.fulfill({json:{today,plans:[{id:12,title:'قدرت',session_version:'v',sessions:[{day:'اول',exercises}]}]}});
+     if(url.pathname.endsWith('/progress')){
+       if(route.request().method()==='GET') return route.fulfill({json:{progress}});
+       const cmd=route.request().postDataJSON().workout;
+       const log=progress[0]?.workout || {version:'v',revision:0,rest:60,exercises:[{name:'اسکوات',sets:[]}]};
+       if(cmd.revision!==log.revision || cmd.version!=='v') return route.fulfill({status:409,json:{}});
+       if(cmd.action==='add') log.exercises[0].sets.push({kg:cmd.kg,reps:cmd.reps});
+       if(cmd.action==='finish') log.finished_at=today;
+       log.revision++;
+       progress=[{id:9,training_plan_id:12,performed_on:today,session_day:'اول',workout:log}];
+       return route.fulfill({json:{progress:progress[0]}});
+     }
+     return route.fulfill({json:{}});
+   });
+   await page.goto(origin+'/workout-test#training');
+   await page.locator('#plans button').first().tap();
+   await page.locator('.live-set input').first().fill('42.5');
+   await page.locator('.live-set [type=submit]').tap();
+   await page.getByText('مکث',{exact:true}).tap();
+   await page.getByText('ادامه',{exact:true}).tap();
+   await page.getByText('رد کردن',{exact:true}).tap();
+   assert.equal(progress[0].workout.exercises[0].sets[0].kg,42.5);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=361));
+   await page.screenshot({path:'browser-qa/live-workout.png'});
+   await page.reload();
+   await page.locator('#progress-history button').first().tap();
+   page.once('dialog',dialog=>dialog.accept());
+   await page.getByText('پایان تمرین',{exact:true}).tap();
+   const bar=page.locator('#workout-chart progress');
+   await bar.waitFor();
+   assert.equal(await bar.evaluate(node=>node.value),42.5);
+   await page.locator('#workout-chart select').last().selectOption('volume');
+   assert.equal(await bar.evaluate(node=>node.value),340);
+   assert.deepEqual(errors,[]);
  } finally { await page.close(); }
 }

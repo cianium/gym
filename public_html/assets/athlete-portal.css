@@ -135,3 +135,14 @@ summary { cursor: pointer; min-height: 44px; font-weight: 750; color: var(--acce
   .portal-layout { grid-template-columns: 13rem minmax(0, 1fr); gap: 1rem; }
   .section-nav { grid-template-columns: 1fr; position: sticky; inset-block-start: 1rem; }
 }
+
+.live-box { border:1px solid var(--accent); margin:1rem 0; padding:1rem; min-width:0; border-radius:1rem; background:var(--subpanel); }
+.live-box legend { font-weight:800; padding-inline:.5rem; max-width:100%; }
+.live-box select,#workout-chart select { color:var(--text); background:var(--panel); font:inherit; width:100%; border:1px solid #67676b; padding:.6rem; border-radius:.6rem; margin:.4rem 0; }
+.rest-clock { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin-block:1rem; }
+.rest-clock strong { color:var(--focus); flex:1 0 100%; font-size:1.25rem; }
+.live-set { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin-block:1rem; }
+.live-set input { min-width:0; width:100%; }
+.live-set button { grid-column:1/-1; }
+.workout-bars>div { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.6rem; font-size:.875rem; padding:.4rem 0; }
+.workout-bars progress { width:100%; accent-color:var(--accent); }

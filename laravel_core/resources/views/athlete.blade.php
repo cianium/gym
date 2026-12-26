@@ -6,10 +6,10 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#101013">
     <title>حساب ورزشکار | GYM</title>
-    <link rel="stylesheet" href="/assets/athlete-portal.css?v=2">
+    <link rel="stylesheet" href="/assets/athlete-portal.css?v=3">
     <script defer src="/assets/saved-posts.js?v=1"></script>
     <script defer src="/assets/order-download.js?v=1"></script>
-    <script defer src="/assets/athlete-portal.js?v=2"></script>
+    <script defer src="/assets/athlete-portal.js?v=3"></script>
 <link rel="icon" href="/assets/gym-favicon.png"><meta name="application-name" content="GYM"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="/assets/gym-brand.css?v=2"></head>
 <body>
 <a class="skip-link" href="#main-content">رفتن به محتوای پنل</a>
@@ -83,6 +83,7 @@
                         <button class="quiet" type="button" data-refresh>تازه‌سازی</button>
                     </div>
                     <p data-feedback class="feedback" aria-live="polite"></p>
+                    <div id="live-workout"></div>
                     <h3>برنامه‌های تمرینی</h3>
                     <div id="plans" class="stack"></div>
                     <form id="progress-form" class="subpanel" hidden>
@@ -98,6 +99,7 @@
                         <button class="primary" type="submit">ذخیرهٔ گزارش</button>
                         <p data-feedback class="feedback" aria-live="polite"></p>
                     </form>
+                    <div id="workout-chart" class="subpanel"></div>
                     <h3>سوابق تمرین</h3>
                     <div id="progress-history" class="stack"></div>
                     <p id="history-feedback" class="feedback" aria-live="polite"></p>
