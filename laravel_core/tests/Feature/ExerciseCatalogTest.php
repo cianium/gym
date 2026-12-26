@@ -40,9 +40,13 @@ final class ExerciseCatalogTest extends TestCase
                 $this->assertArrayHasKey($value, PersianExerciseLabels::FACETS);
             }
         }
+        $this->assertCount(880, PersianExerciseLabels::NAMES);
         foreach (PersianExerciseLabels::NAMES as $id => $label) {
             $this->assertTrue($catalog->contains($id));
-            $this->assertContains($id, array_column($catalog->search(['q' => $label])['data'], 'id'));
+            $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]+$/', $id);
+            $this->assertMatchesRegularExpression('/[آ-ی]/u', $label);
+            $this->assertSame($id, $catalog->search(['q' => $label])['data'][0]['id']);
+            $this->assertFileExists(base_path('../docs/assets/gym-movements/'.$id.'.svg'));
         }
         $rows = $catalog->search(['q' => 'اسكوات', 'equipment' => 'barbell'])['data'];
         $this->assertContains('Barbell_Squat', array_column($rows, 'id'));
@@ -66,7 +70,11 @@ final class ExerciseCatalogTest extends TestCase
         $this->getJson('/api/v1/admin/exercises?category=invalid')->assertUnprocessable();
         $this->getJson('/api/v1/admin/exercises?q[]=invalid')->assertUnprocessable();
         $this->getJson('/api/v1/admin/exercises?page=0')->assertUnprocessable();
-        $this->get('/coach/exercises?q='.urlencode('پلانک'))->assertOk()->assertSee('Plank')->assertSee('شکم');
+        $this->get('/coach/exercises?q='.urlencode('پلانک'))->assertOk()->assertSee('Plank')->assertSee('شکم')
+            ->assertSee('/assets/gym-movements/Plank.svg')
+            ->assertSee('data-muscle="abdominals"', false);
+        $this->get('/coach/exercises?muscle=chest')->assertOk()
+            ->assertSee('data-muscle="chest" aria-label="سینه" aria-pressed="true"', false);
         $this->get('/coach/exercises?q=Squat')->assertOk()->assertSee('بانک حرکات ورزشی')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }

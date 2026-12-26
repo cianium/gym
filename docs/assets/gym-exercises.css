@@ -5,3 +5,19 @@
 .exercise-catalog-card dt{color:#aaa}.exercise-catalog-card dd{margin:0;text-align:left;color:#f5f5f5}
 .exercise-catalog-pages{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:18px}
 .exercise-catalog-pages a{min-height:44px;display:inline-flex;align-items:center}
+
+.muscle-picker{border:1px solid #494950;border-radius:16px;min-width:0;margin:0 0 16px;padding:12px;background:#141519;color:#f5f5f5}
+.muscle-picker legend{padding:0 8px;font-weight:bold}
+.muscle-picker p{font-size:.875rem;line-height:1.9;margin:0}
+.body-pair{display:flex;justify-content:center;gap:12px;margin:12px auto}
+.body-pair figure{width:46%;max-width:152px;text-align:center;margin:0}
+.body-pair svg{display:block;width:100%;height:auto}
+.body-pair [data-muscle]{cursor:pointer;fill:#8993a2;stroke:#141519;stroke-width:1;touch-action:manipulation}
+.body-pair [data-muscle]:hover{fill:#ffc290}
+.body-pair [aria-pressed=true]{fill:#ff8126;stroke:#ffe2cc}
+.body-pair [data-muscle]:focus-visible{outline:2px solid white;stroke:white}
+.muscle-picker output{display:block;text-align:center;color:#ff994c;font-weight:bold;padding:6px}
+.exercise-catalog-card h3,.exercise-catalog-card dd{text-align:right}
+.exercise-catalog-card p[dir=ltr]{color:#bfc5ce;font-size:.85rem}
+.exercise-catalog-card .movement{display:block;color:#ffac6e;text-align:center;font-size:.8rem;margin:10px 0 18px}
+.exercise-catalog-card .movement img{width:100%;aspect-ratio:724/300;object-fit:contain;display:block;background:#121316;border-radius:10px;margin-bottom:6px}

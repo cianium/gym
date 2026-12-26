@@ -56,7 +56,44 @@ const routes=[
    finally{await page.screenshot({path:'browser-qa/'+key+'.png',fullPage:false,timeout:5000}).catch(()=>{});await context.close();}
   }
  }
+ await checkExerciseMap(browser);
  }finally{await browser.close();fs.writeFileSync('browser-qa/results.json',JSON.stringify(results,null,2));}
  console.log(JSON.stringify(results,null,2));
  assert.ok(results.length===33&&results.every(r=>r.ok),'One or more browser preview checks failed');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+async function checkExerciseMap(browser) {
+ const template=fs.readFileSync('laravel_core/resources/views/coach-exercises.blade.php','utf8');
+ const picker=template.match(/<fieldset class="muscle-picker">[\s\S]*?<\/fieldset>/)[0]
+   .replace(/{{ \$labelFor\('([^']+)'\) }}/g,'$1').replace(/{{ .*? }}/g,'false');
+ const muscles=Array.from(picker.matchAll(/data-muscle="([^"]+)"/g),m=>m[1]);
+ assert.equal(new Set(muscles).size,17);
+ const page=await browser.newPage({viewport:{width:360,height:940},hasTouch:true});
+ try {
+   await page.route(origin+'/exercise-test',route=>route.fulfill({contentType:'text/html; charset=utf-8',
+     body:'<!doctype html><link rel="stylesheet" href="/docs/assets/gym-exercises.css"><form dir="rtl">'+picker+
+       '<select name="muscle"><option value="">All</option>'+muscles.map(m=>'<option>'+m+'</option>').join('')+
+       '</select></form><img width="330" src="/docs/assets/gym-movements/Plank.svg"><img width="330" src="/docs/assets/gym-movements/Jumping_Jacks.svg"><script defer src="/docs/assets/gym-muscles.js"></script>'}));
+   await page.goto(origin+'/exercise-test');
+   const select=page.locator('select');
+   await page.locator('[data-muscle=chest] path').first().tap({timeout:5000});
+   assert.equal(await select.inputValue(),'chest');
+   await page.screenshot({path:'browser-qa/exercise-map.png'});
+   for(const region of await page.locator('[data-muscle]').all()){
+     await select.selectOption('');
+     await region.press('Enter');
+     assert.equal(await select.inputValue(),await region.getAttribute('data-muscle'));
+     await region.press('Space');
+     assert.equal(await select.inputValue(),'');
+   }
+   await select.selectOption('glutes');
+   assert.equal(await page.locator('[data-muscle=glutes]').getAttribute('aria-pressed'),'true');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=360));
+   assert.ok(await page.evaluate(()=>Array.from(document.images).every(image=>{
+     const canvas=document.createElement('canvas');
+     const context=canvas.getContext('2d');
+     context.drawImage(image,0,0,300,150);
+     return context.getImageData(0,0,300,150).data.some((value,i)=>i%4===3 && value>0);
+   })));
+ } finally { await page.close(); }
+}

@@ -67,7 +67,14 @@ final class ExerciseCatalog
             }
             return empty($filters['muscle']) || in_array($filters['muscle'], array_merge($row['primaryMuscles'], $row['secondaryMuscles']), true);
         }));
-        usort($matches, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']) ?: strcmp($a['id'], $b['id']));
+        $priority = static function (array $row) use ($query, $persian): int {
+            if ($query === '') {
+                return 0;
+            }
+            $name = PersianExerciseLabels::normalize(PersianExerciseLabels::NAMES[$row['id']]);
+            return (int) ! ($name === $persian || mb_strtolower($row['name']) === $query || mb_strtolower($row['id']) === $query);
+        };
+        usort($matches, static fn (array $a, array $b): int => ($priority($a) <=> $priority($b)) ?: strcasecmp($a['name'], $b['name']) ?: strcmp($a['id'], $b['id']));
         $total = count($matches);
         $last = max(1, (int) ceil($total / self::PAGE_SIZE));
         $page = min($last, max(1, (int) ($filters['page'] ?? 1)));
