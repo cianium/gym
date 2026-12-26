@@ -67,6 +67,11 @@ final class ClubStudioTest extends TestCase
         $post('reverse',compact('expense'))->assertRedirect();
         $post('reverse',compact('expense'))->assertUnprocessable();
         $this->assertDatabaseCount('gym_journal',7);
+        $csv = $this->get($base.'?club='.$club.'&export=csv')->assertOk()->streamedContent();
+        $this->assertStringContainsString('payment,cash,receivable,500000', $csv);
+        $this->assertStringNotContainsString('receipt',$csv);
+        $this->get($base.'?until='.today()->subDay()->toDateString())->assertOk()
+            ->assertViewHas('flow',fn ($flow)=>$flow->isEmpty())->assertViewHas('billed',1200000);
         $this->get($base.'?filter=cancelled')->assertOk()->assertSee('لغوشده');
     }
 

@@ -43,6 +43,9 @@ final class ClubStudioController
         $v = $request->validate([
             'club'=>['nullable','integer','min:1'], 'athlete'=>['nullable','integer','min:1'],
             'days'=>['sometimes','integer','in:7,28,90'], 'q'=>['nullable','string','max:80'],
+            'from'=>['nullable','date_format:Y-m-d','after_or_equal:2000-01-01','before:2100-01-01'],
+            'until'=>['nullable','date_format:Y-m-d','after_or_equal:2000-01-01','before:2100-01-01'],
+            'export'=>['sometimes','in:csv'],
             'filter'=>['nullable','in:active,due,ending,expired,future,cancelled'],
         ]);
         $owner = $request->user()->id;
@@ -72,10 +75,27 @@ final class ClubStudioController
         $billed = (int)($totals['issue'] ?? 0) - (int)($totals['cancel'] ?? 0);
         $received = (int)($totals['payment'] ?? 0) - (int)($totals['refund'] ?? 0);
         $expenses = (int)($totals['expense'] ?? 0) - (int)($totals['reverse'] ?? 0);
+        $from = $v['from'] ?? null;
+        $until = $v['until'] ?? null;
+        $this->reject($from && $until && $until < $from,'پایان بازه باید پس از شروع باشد.');
+        if ($from) $journal->where('created_at','>=',$from.' 00:00:00');
+        if ($until) $journal->where('created_at','<',\Illuminate\Support\Carbon::parse($until)->addDay()->toDateString());
+        if (isset($v['export'])) {
+            return response()->streamDownload(static function () use ($journal) {
+                $out = fopen('php://output','wb');
+                fputcsv($out,['entry','club','term','date','kind','debit','credit','IRR','reversal_of','actor'],',','"','');
+                foreach ($journal->orderBy('id')->cursor() as $row) {
+                    fputcsv($out,[$row->id,$row->club_id,$row->term_id,$row->created_at,$row->kind,
+                        $row->debit,$row->credit,$row->amount_irr,$row->reversal_of,$row->actor_id],',','"','');
+                }
+                fclose($out);
+            },'gym-journal-'.$club->id.'.csv',['Content-Type'=>'text/csv; charset=UTF-8']);
+        }
+        $flow = (clone $journal)->selectRaw('kind, SUM(amount_irr) as total')->groupBy('kind')->pluck('total','kind');
         $journal = $journal->orderByDesc('id')->paginate(20,['*'],'events')->withQueryString();
         $reversed = DB::table('gym_journal')->where('club_id',$club->id)->whereIn('reversal_of',$journal->pluck('id'))->pluck('reversal_of');
         $users = DB::table('users')->where('role','athlete')->orderBy('name')->get(['id','name']);
-        return view('club-studio',$data + compact('users','terms','counts','journal','received','expenses','billed','reversed'));
+        return view('club-studio',$data + compact('flow','users','terms','counts','journal','received','expenses','billed','reversed'));
     }
 
     public function club(Request $request)

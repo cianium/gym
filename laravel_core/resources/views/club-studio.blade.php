@@ -66,6 +66,19 @@ $filters=['active'=>'فعال','ending'=>'پایان تا ۷ روز','future'=>'
 @include('club-event',['kind'=>'expense'])
 </form></details>
 <h3>گردش حساب</h3>
+<form action="/coach/studio#finance" method="get" class="fields">
+<input type="hidden" name="club" value="{{ $club->id }}">
+<label>از تاریخ ثبت<input type="date" name="from" value="{{ request('from') }}"></label>
+<label>تا تاریخ ثبت<input type="date" name="until" value="{{ request('until') }}"></label>
+<button>نمایش گردش</button>
+<button name="export" value="csv" class="secondary">دریافت CSV به ریال</button>
+</form>
+<p>مبالغ ثبت‌شده در بازهٔ انتخابی به تومان، قبل از کسر برگشت‌ها</p>
+<div class="tiles">
+@foreach($labels as $type=>$caption)
+<div>{{ $caption }}<strong>{{ number_format(intdiv((int)($flow[$type] ?? 0),10)) }}</strong></div>
+@endforeach
+</div>
 @forelse($journal as $entry)
 <div class="entry">
 <bdi>#{{ $entry->id }}</bdi> · {{ $labels[$entry->kind] }} · {{ number_format(intdiv($entry->amount_irr,10)) }} تومان
