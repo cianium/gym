@@ -54,8 +54,10 @@ final class ExerciseCatalog
     public function search(array $filters): array
     {
         $query = mb_strtolower(trim($filters['q'] ?? ''));
-        $matches = array_values(array_filter($this->records(), static function (array $row) use ($filters, $query): bool {
-            if ($query !== '' && ! str_contains(mb_strtolower($row['name'].' '.$row['id']), $query)) {
+        $persian = PersianExerciseLabels::normalize($query);
+        $matches = array_values(array_filter($this->records(), static function (array $row) use ($filters, $query, $persian): bool {
+            if ($query !== '' && ! str_contains(mb_strtolower($row['name'].' '.$row['id']), $query)
+                && ! str_contains(PersianExerciseLabels::normalize(PersianExerciseLabels::NAMES[$row['id']] ?? ''), $persian)) {
                 return false;
             }
             foreach (['category', 'equipment', 'level'] as $field) {
@@ -70,7 +72,9 @@ final class ExerciseCatalog
         $last = max(1, (int) ceil($total / self::PAGE_SIZE));
         $page = min($last, max(1, (int) ($filters['page'] ?? 1)));
         return [
-            'data' => array_slice($matches, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE),
+            'data' => array_map(static fn (array $row): array => $row + [
+                'name_fa' => PersianExerciseLabels::NAMES[$row['id']] ?? null,
+            ], array_slice($matches, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE)),
             'total' => $total,
             'page' => $page,
             'last_page' => $last,

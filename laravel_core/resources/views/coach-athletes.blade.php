@@ -19,17 +19,17 @@ function addExercise(container,ex={}){
     nameInput.addEventListener('input',()=>{selectedId.value='';choices.hidden=true;found=[];status.textContent=''});
     lookup.onclick=async()=>{
         const q=nameInput.value.trim();
-        if(q.length<2){status.textContent='حداقل دو حرف انگلیسی از نام حرکت وارد کنید.';return}
+        if(q.length<2){status.textContent='حداقل دو حرف فارسی یا انگلیسی از نام حرکت وارد کنید.';return}
         lookup.disabled=true;choices.hidden=true;status.textContent='در حال جست‌وجو…';
         try{
             const result=await api('admin/exercises?q='+encodeURIComponent(q.slice(0,100)));
             if(!row.isConnected||nameInput.value.trim()!==q)return;
-            found=result.data||[];choices.replaceChildren(option('','انتخاب حرکت'),...found.map(item=>option(item.id,item.name)));
+            found=result.data||[];choices.replaceChildren(option('','انتخاب حرکت'),...found.map(item=>option(item.id,item.name_fa ? item.name_fa+" — "+item.name : item.name)));
             choices.hidden=!found.length;status.textContent=found.length?'نتیجه‌ها: '+result.total+'؛ حداکثر ۲۴ حرکت نمایش داده می‌شود.':'حرکتی پیدا نشد؛ می‌توانید نام دلخواه را نگه دارید.';
         }catch(error){status.textContent='بانک حرکات در دسترس نیست؛ ورود دستی همچنان ممکن است.'}
         finally{lookup.disabled=false}
     };
-    choices.onchange=()=>{const match=found.find(item=>item.id===choices.value);if(match){nameInput.value=match.name;selectedId.value=match.id;status.textContent='حرکت از بانک انتخاب شد.';choices.hidden=true}};
+    choices.onchange=()=>{const match=found.find(item=>item.id===choices.value);if(match){nameInput.value=match.name_fa && /[\u0600-\u06ff]/.test(nameInput.value) ? match.name_fa : match.name;selectedId.value=match.id;status.textContent='حرکت از بانک انتخاب شد.';choices.hidden=true}};
     row.append(lookup,status,choices);
     const remove=node('button','حذف حرکت');remove.type='button';remove.className='secondary';remove.onclick=()=>row.remove();row.append(remove);container.append(row)
 }

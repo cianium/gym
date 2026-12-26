@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Services\Training\PersianExerciseLabels;
 use App\Models\User;
 use App\Models\TrainingPlan;
 use App\Http\Middleware\VerifyAdminCsrfToken;
@@ -31,6 +32,25 @@ final class ExerciseCatalogTest extends TestCase
         $this->assertSame(0, $catalog->search(['q' => 'no-such-exercise-999999'])['total']);
     }
 
+    public function test_persian_labels_preserve_original_ids_and_filters(): void
+    {
+        $catalog = app(ExerciseCatalog::class);
+        foreach ($catalog->facets() as $values) {
+            foreach ($values as $value) {
+                $this->assertArrayHasKey($value, PersianExerciseLabels::FACETS);
+            }
+        }
+        foreach (PersianExerciseLabels::NAMES as $id => $label) {
+            $this->assertTrue($catalog->contains($id));
+            $this->assertContains($id, array_column($catalog->search(['q' => $label])['data'], 'id'));
+        }
+        $rows = $catalog->search(['q' => 'اسكوات', 'equipment' => 'barbell'])['data'];
+        $this->assertContains('Barbell_Squat', array_column($rows, 'id'));
+        $this->assertSame('Plank', $catalog->search(['q' => 'پلانك'])['data'][0]['name']);
+        $this->assertSame('پلانک', $catalog->search(['q' => 'Plank'])['data'][0]['name_fa']);
+        $this->assertGreaterThan(0, $catalog->search(['q' => 'سيم كش'])['total']);
+    }
+
     public function test_catalog_requires_admin_authentication_and_valid_filters(): void
     {
         $this->getJson('/api/v1/admin/exercises')->assertUnauthorized();
@@ -46,6 +66,7 @@ final class ExerciseCatalogTest extends TestCase
         $this->getJson('/api/v1/admin/exercises?category=invalid')->assertUnprocessable();
         $this->getJson('/api/v1/admin/exercises?q[]=invalid')->assertUnprocessable();
         $this->getJson('/api/v1/admin/exercises?page=0')->assertUnprocessable();
+        $this->get('/coach/exercises?q='.urlencode('پلانک'))->assertOk()->assertSee('Plank')->assertSee('شکم');
         $this->get('/coach/exercises?q=Squat')->assertOk()->assertSee('بانک حرکات ورزشی')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }

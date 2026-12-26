@@ -14,18 +14,21 @@
 <a class="gym-portal-brand" href="/"><img src="/assets/gym-logo-dark.svg" alt="GYM"></a>
 <nav aria-label="ابزارهای مربی"><a href="/admin">پنل مدیریت</a><a href="/coach/athletes">ورزشکاران و برنامه‌ها</a><a href="/coach/schedule">مشاوره و پیام‌ها</a></nav>
 <h1>بانک حرکات ورزشی</h1>
-<p>جست‌وجو بر اساس نام انگلیسی، عضله هدف، سطح و تجهیزات. اطلاعات پایه؛ تصاویر و راهنمای تمرین هنوز اضافه نشده‌اند.</p>
+<p>نام انگلیسی یا نام فارسی حرکات پرکاربرد را جست‌وجو کنید. برای محدود کردن نتایج، عضله، سطح یا تجهیزات را انتخاب کنید.</p>
 <section aria-label="جست‌وجو و فیلتر">
 @if ($errors->any())
 <p role="alert">فیلتر نامعتبر است. دوباره انتخاب کنید.</p>
 @endif
+@php
+    $labelFor = static fn ($value) => \App\Services\Training\PersianExerciseLabels::FACETS[$value] ?? $value ?? 'نامشخص';
+@endphp
 <form method="get" action="{{ route('coach.exercises') }}">
 <div class="grid">
-<label>نام حرکت<input name="q" type="search" maxlength="100" value="{{ $filters['q'] ?? '' }}" dir="auto" placeholder="Squat"></label>
+<label>نام حرکت<input name="q" type="search" maxlength="100" value="{{ $filters['q'] ?? '' }}" dir="auto" placeholder="اسکوات یا Squat"></label>
 @foreach (['category' => 'دسته', 'equipment' => 'تجهیزات', 'level' => 'سطح', 'muscle' => 'عضله'] as $key => $label)
 <label>{{ $label }}<select name="{{ $key }}"><option value="">همه</option>
 @foreach ($catalog['facets'][$key] as $value)
-<option value="{{ $value }}" @selected(($filters[$key] ?? '') === $value)>{{ $value }}</option>
+<option value="{{ $value }}" @selected(($filters[$key] ?? '') === $value)>{{ $labelFor($value) }}</option>
 @endforeach
 </select></label>
 @endforeach
@@ -42,8 +45,17 @@
 <div class="exercise-catalog-grid">
 @foreach ($catalog['data'] as $exercise)
 <article class="exercise-catalog-card">
-<h3 dir="ltr">{{ $exercise['name'] }}</h3>
-<dl><dt>دسته</dt><dd dir="ltr">{{ $exercise['category'] }}</dd><dt>سطح</dt><dd dir="ltr">{{ $exercise['level'] }}</dd><dt>تجهیزات</dt><dd dir="auto">{{ $exercise['equipment'] ?? 'نامشخص' }}</dd><dt>عضلات اصلی</dt><dd dir="ltr">{{ implode(', ', $exercise['primaryMuscles']) }}</dd><dt>عضلات کمکی</dt><dd dir="ltr">{{ implode(', ', $exercise['secondaryMuscles']) ?: '—' }}</dd></dl>
+<h3 dir="auto">{{ $exercise['name_fa'] ?? $exercise['name'] }}</h3>
+@if ($exercise['name_fa'])
+<p dir="ltr">{{ $exercise['name'] }}</p>
+@endif
+<dl>
+<dt>دسته</dt><dd>{{ $labelFor($exercise['category']) }}</dd>
+<dt>سطح</dt><dd>{{ $labelFor($exercise['level']) }}</dd>
+<dt>تجهیزات</dt><dd>{{ $labelFor($exercise['equipment']) }}</dd>
+<dt>عضلات اصلی</dt><dd>{{ implode('، ', array_map($labelFor, $exercise['primaryMuscles'])) }}</dd>
+<dt>عضلات کمکی</dt><dd>{{ implode('، ', array_map($labelFor, $exercise['secondaryMuscles'])) ?: '—' }}</dd>
+</dl>
 </article>
 @endforeach
 </div>
