@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\WebEntryController;
 use App\Http\Controllers\Api\V1\ExerciseCatalogController;
 use App\Services\Auth\AdminAccess;
+use App\Http\Controllers\ClubStudioController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,13 @@ Route::get('/admin', function (Request $request, WebEntryController $entry) {
         ? $entry->show($request)
         : redirect('/admin/login');
 });
+Route::get('/athlete/memberships', [ClubStudioController::class, 'mine'])->middleware('athlete.auth');
+Route::middleware('admin.auth')->group(function () {
+    Route::get('/coach/studio', [ClubStudioController::class, 'index'])->name('club.studio');
+    Route::post('/coach/studio/clubs', [ClubStudioController::class, 'club'])->middleware('throttle:30,1');
+    Route::post('/coach/studio/{club}', [ClubStudioController::class, 'post'])->whereNumber('club')->middleware('throttle:60,1');
+});
+
 Route::get('/coach/athletes', fn () => response()->view('coach-athletes')->header('Cache-Control', 'no-store, private'));
 Route::get('/coach/schedule', fn () => response()->view('coach-schedule')->header('Cache-Control', 'no-store, private')); 
 
