@@ -39,7 +39,7 @@ $channels = ['off'=>'بدون پیامک','queued'=>'در صف','sending'=>'در
 @forelse($clubs as $row)
 <article class="item">
 @include('club-identity',['brand'=>$row])
-<p>شناسه {{ $row->id }} · مدیر {{ $row->owner }} · {{ $labels[\App\Services\ClubPlatform::state($row)] }} · <bdi>{{ $row->license_until ?? 'بدون تاریخ' }}</bdi></p>
+<p>شناسه {{ $row->id }} · مدیر {{ $row->owner }} · {{ $row->members }} عضویت فعال · {{ $row->coaches }} مربی · {{ $labels[\App\Services\ClubPlatform::state($row)] }} · <bdi>{{ $row->license_until ?? 'بدون تاریخ' }}</bdi></p>
 @foreach($actions as $action=>$caption)
 @continue($action==='extend' && $row->license_state!=='active')
 <details><summary>{{ $caption }}</summary>

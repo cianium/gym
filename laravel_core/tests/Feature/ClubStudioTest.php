@@ -251,4 +251,21 @@ final class ClubStudioTest extends TestCase
         $this->assertSame(1,DB::table('gym_inbox')->where('event_key','term-end:'.$term)->count());
         $this->travelBack();
     }
+
+    public function test_new_club_pending_and_owner_alert_is_private(): void
+    {
+        $root = $this->person('admin',6);
+        $owner = $this->person('admin',7);
+        config(['services.gym_platform.admins'=>[(string)$root->id]]);
+        $this->actingAsAdmin($owner)->post('/coach/studio/clubs',['name'=>'South','open'=>1])->assertSessionHasNoErrors();
+        $club = DB::table('gym_clubs')->first();
+        $this->assertSame('pending',$club->license_state);
+        $this->postJson('/coach/studio/'.$club->id.'/brand',['accent'=>'#f57722'])->assertUnprocessable();
+        $this->actingAsAdmin($root)->get('/admin/platform?state=pending')->assertOk()->assertSee('South');
+        $send = ['action'=>'notify','reason'=>'PrivateAlert','revision'=>0,'key'=>(string)Str::uuid()];
+        for ($i=0;$i<2;$i++) $this->post('/admin/platform/clubs/'.$club->id,$send)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('gym_inbox',1);
+        $this->get('/notifications')->assertOk()->assertDontSee('PrivateAlert');
+        $this->actingAsAdmin($owner)->get('/notifications')->assertOk()->assertSee('PrivateAlert');
+    }
 }

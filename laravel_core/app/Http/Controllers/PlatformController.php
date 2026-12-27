@@ -20,7 +20,11 @@ final class PlatformController
         $r->validate(['q'=>['nullable','string','max:100'],'state'=>['nullable','in:legacy,pending,active,expired,suspended,revoked']]);
         $today = today()->toDateString();
         $week = today()->addDays(7)->toDateString();
-        $clubs = DB::table('gym_clubs as c')->join('users as u','u.id','=','c.owner_id')->select('c.*','u.name as owner');
+        $clubs = DB::table('gym_clubs as c')->join('users as u','u.id','=','c.owner_id')->select('c.*','u.name as owner')
+            ->selectSub(DB::table('gym_terms')->whereColumn('club_id','c.id')->whereNull('cancelled_at')
+                ->where('starts_on','<=',$today)->where('ends_on','>=',$today)->selectRaw('count(*)'),'members')
+            ->selectSub(DB::table('gym_team')->whereColumn('club_id','c.id')
+                ->where(fn($q)=>$q->where('attendance',1)->orWhere('nutrition',1))->selectRaw('count(*)'),'coaches');
         if ($r->filled('q')) $clubs->where(fn($q)=>$q->where('c.name','like','%'.$r->q.'%')->orWhere('u.name','like','%'.$r->q.'%'));
         if ($r->filled('state')) {
             if (in_array($r->state,['expired','active'],true)) {
@@ -165,6 +169,9 @@ final class PlatformController
             $job = DB::table('gym_inbox')->lockForUpdate()->find($id);
             abort_unless($job,404);
             abort_unless(($action==='retry' && $job->sms==='rejected') || ($action==='cancel' && $job->sms==='queued'),409);
+            if ($action==='retry' && $job->created_at < now()->subDay()->toDateTimeString()) {
+                throw ValidationException::withMessages(['sms'=>'مهلت تلاش مجدد این پیام گذشته است.']);
+            }
             DB::table('gym_inbox')->where('id',$id)->update(['sms'=>$action==='retry'?'queued':'cancelled']);
             $club = DB::table('gym_clubs')->find($job->club_id);
             ClubPlatform::audit($club,$r->user()->id,'sms-'.$action,[],'GYM-'.$id);

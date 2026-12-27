@@ -71,6 +71,7 @@
                         <div id="profile-email-row" hidden><dt>ایمیل</dt><dd><bdi id="profile-email"></bdi></dd></div>
                     </dl>
                     <div class="profile-shortcuts">
+                        <a class="action" href="/notifications">اعلان‌های من</a>
                         <a class="action" href="/athlete/memberships">عضویت و شهریهٔ باشگاه</a>
                         <a class="action" href="#training">مشاهدهٔ برنامهٔ تمرینی</a>
                         <a class="action" href="#orders">پیگیری سفارش‌ها</a>
