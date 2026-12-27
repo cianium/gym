@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\Training\CoachPerformance;
+use App\Services\Payments\ClubLedger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -23,8 +24,7 @@ final class ClubStudioController
 
     private function terms(?int $club, ?int $athlete = null)
     {
-        $paid = DB::table('gym_journal as j')->whereColumn('j.term_id','t.id')
-            ->selectRaw("COALESCE(SUM(CASE WHEN kind='payment' THEN amount_irr ELSE 0 END),0) - COALESCE(SUM(CASE WHEN kind='refund' THEN amount_irr ELSE 0 END),0)");
+        $paid = ClubLedger::paid();
         return DB::table('gym_terms as t')->join('users as u','u.id','=','t.athlete_id')
             ->join('gym_clubs as c','c.id','=','t.club_id')
             ->when($club, fn ($q) => $q->where('t.club_id',$club))
@@ -35,7 +35,22 @@ final class ClubStudioController
 
     public function mine(Request $request)
     {
-        return view('club-memberships', ['terms'=>$this->terms(null,$request->user()->id)->paginate(20)]);
+        $id = $request->user()->id;
+        $terms = $this->terms(null,$id)->paginate(20)->withQueryString();
+        $plans = DB::table('gym_meals')->whereIn('term_id',$terms->pluck('id'))->where('published',1)
+            ->orderByDesc('day')->get()->groupBy('term_id');
+        $visits = DB::table('gym_visits')->whereIn('term_id',$terms->pluck('id'))->orderByDesc('id')
+            ->get()->groupBy('term_id');
+        $history = ClubLedger::history($id)->join('gym_clubs as c','c.id','=','j.club_id')
+            ->select('j.kind','j.amount_irr','j.created_at','j.memo','c.name')->orderByDesc('j.id')
+            ->paginate(15,['*'],'ledger')->withQueryString();
+        $wallets = $terms->getCollection()->pluck('club_id')->unique()->mapWithKeys(fn($club)=>[$club=>ClubLedger::balance($club,$id)]);
+        $payments = DB::table('gym_payments as p')->join('gym_terms as t','t.id','=','p.term_id')
+            ->where('t.athlete_id',$id)->whereIn('p.status',['initiated','pending'])
+            ->select('p.id','p.amount_irr','p.created_at','t.title')->orderByDesc('p.created_at')->get();
+        $isCoach = $request->user()->phone_verified_at && DB::table('gym_team')->where('user_id',$id)
+            ->where(fn($q)=>$q->where('attendance',1)->orWhere('nutrition',1))->exists();
+        return view('club-memberships',compact('isCoach','terms','plans','visits','history','wallets','payments'));
     }
 
     public function index(Request $request, CoachPerformance $performance)
@@ -73,7 +88,8 @@ final class ClubStudioController
         $journal = DB::table('gym_journal')->where('club_id',$club->id);
         $totals = (clone $journal)->selectRaw('kind, SUM(amount_irr) as total')->groupBy('kind')->pluck('total','kind');
         $billed = (int)($totals['issue'] ?? 0) - (int)($totals['cancel'] ?? 0);
-        $received = (int)($totals['payment'] ?? 0) - (int)($totals['refund'] ?? 0);
+        $wallets = (int)($totals['deposit'] ?? 0) - (int)($totals['wallet'] ?? 0);
+        $received = (int)($totals['wallet'] ?? 0) + (int)($totals['payment'] ?? 0) - (int)($totals['refund'] ?? 0);
         $expenses = (int)($totals['expense'] ?? 0) - (int)($totals['reverse'] ?? 0);
         $from = $v['from'] ?? null;
         $until = $v['until'] ?? null;
@@ -95,7 +111,7 @@ final class ClubStudioController
         $journal = $journal->orderByDesc('id')->paginate(20,['*'],'events')->withQueryString();
         $reversed = DB::table('gym_journal')->where('club_id',$club->id)->whereIn('reversal_of',$journal->pluck('id'))->pluck('reversal_of');
         $users = DB::table('users')->where('role','athlete')->orderBy('name')->get(['id','name']);
-        return view('club-studio',$data + compact('flow','users','terms','counts','journal','received','expenses','billed','reversed'));
+        return view('club-studio',$data + compact('wallets','flow','users','terms','counts','journal','received','expenses','billed','reversed'));
     }
 
     public function club(Request $request)

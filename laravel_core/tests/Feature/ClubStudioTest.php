@@ -92,4 +92,90 @@ final class ClubStudioTest extends TestCase
             ->assertViewHas('report',fn ($r)=>$r['periods'][1]['sessions']===1 && $r['periods'][0]['sets']===1 && $r['periods'][1]['reports']===2);
         $this->actingAsAdmin($this->person('admin',3))->get('/coach/studio?athlete='.$member->id)->assertNotFound();
     }
+
+    private function termFixture(): array
+    {
+        $owner = $this->person('admin',1);
+        $member = $this->person('athlete',2);
+        $member->forceFill(['phone_verified_at'=>now()])->save();
+        $this->actingAsAdmin($owner)->post('/coach/studio/clubs',['name'=>'First','open'=>1])->assertSessionHasNoErrors();
+        $club = DB::table('gym_clubs')->first()->id;
+        $this->post('/coach/studio/'.$club,['kind'=>'issue','title'=>'Annual','athlete_id'=>$member->id,
+            'amount'=>100000,'starts_on'=>today()->toDateString(),'duration'=>30,'memo'=>'first','event_key'=>(string)Str::uuid()])
+            ->assertSessionHasNoErrors();
+        return [$owner,$member,$club,DB::table('gym_terms')->first()->id];
+    }
+
+    public function test_delegation_single_use_pass_and_meal_publication(): void
+    {
+        [$owner,$member,$club,$term] = $this->termFixture();
+        $team = '/coach/team/'.$club;
+        $other = $this->person('athlete',3);
+        $other->forceFill(['phone_verified_at'=>now()])->save();
+        $this->get('/coach/team')->assertOk();
+        $this->post($team,['phone'=>$other->phone,'attendance'=>1])->assertSessionHasNoErrors();
+        $this->actingAs($other)->get('/coach/team')->assertOk()->assertDontSee('برنامه‌ساز تغذیه');
+        $this->post('/athlete/memberships/'.$term.'/pass')->assertNotFound();
+        $pass = $this->actingAs($member)->post('/athlete/memberships/'.$term.'/pass')->assertOk()->assertSee('<svg',false);
+        $code = $pass->viewData('code');
+        $this->assertNotEmpty($pass->viewData('path'));
+        $this->actingAs($other)->post($team.'/visit',['mode'=>'in','code'=>$code])->assertSessionHasNoErrors();
+        $this->postJson($team.'/visit',['mode'=>'in','code'=>$code])->assertUnprocessable();
+        $visit = DB::table('gym_visits')->first()->id;
+        $this->post($team.'/visit',['mode'=>'out','visit'=>$visit])->assertSessionHasNoErrors();
+        $this->assertNotNull(DB::table('gym_visits')->first()->left_at);
+        $meal = ['term'=>$term,'day'=>today()->toDateString(),'title'=>'MealABC','meals'=>['lunch'=>'Test lunch']];
+        $this->postJson($team.'/meal',['mode'=>'draft']+$meal)->assertForbidden();
+        $this->actingAsAdmin($owner)->post($team,['user_id'=>$other->id,'nutrition'=>1])->assertSessionHasNoErrors();
+        $this->actingAs($other)->post($team.'/meal',['mode'=>'draft']+$meal)->assertSessionHasNoErrors();
+        $this->get('/coach/team')->assertOk()->assertSee('MealABC')->assertDontSee('ثبت حضور');
+        $this->actingAs($member)->get('/athlete/memberships')->assertOk()->assertDontSee('MealABC');
+        $plan = DB::table('gym_meals')->first()->id;
+        $this->actingAs($other)->post($team.'/meal',['mode'=>'publish','plan'=>$plan]+$meal)->assertSessionHasNoErrors();
+        $this->actingAs($member)->get('/athlete/memberships')->assertOk()->assertSee('Test lunch');
+        $this->actingAsAdmin($owner)->post($team,['user_id'=>$other->id])->assertSessionHasNoErrors();
+        $this->actingAs($other)->get('/coach/team')->assertForbidden();
+    }
+
+    public function test_verified_wallet_payment_and_late_bank_return(): void
+    {
+        [$owner,$member,$club,$term] = $this->termFixture();
+        config(['services.zarinpal.merchant_id'=>str_repeat('x',36)]);
+        $this->app->forgetInstance(\App\Services\Payments\PaymentService::class);
+        $this->app->forgetInstance(\App\Services\Payments\ZarinpalGateway::class);
+        $http = \Illuminate\Support\Facades\Http::class;
+        $http::preventStrayRequests();
+        $http::fake([
+            '*/request.json'=>$http::sequence()->push(['data'=>['code'=>100,'authority'=>'A000000001']])
+                ->push(['data'=>['code'=>100,'authority'=>'A000000002']]),
+            '*/verify.json'=>$http::sequence()->push([],503)->push(['data'=>['code'=>100,'ref_id'=>'bank1']])
+                ->push(['data'=>['code'=>101,'ref_id'=>'bank2']]),
+        ]);
+        $path = '/athlete/memberships/'.$term.'/pay';
+        $id = (string)Str::uuid();
+        $this->actingAs($member)->post($path,['key'=>$id,'purpose'=>'deposit','amount'=>60000])
+            ->assertRedirect('https://payment.zarinpal.com/pg/StartPay/A000000001');
+        $callback = '/athlete/membership-payment/'.$id;
+        $this->get($callback.'?Status=OK&Authority=incorrect')->assertNotFound();
+        $this->get($callback.'?Status=OK&Authority=A000000001')->assertRedirect();
+        $this->assertDatabaseHas('gym_payments',['id'=>$id,'status'=>'pending']);
+        $this->assertDatabaseCount('gym_journal',1);
+        $this->post($callback.'/retry')->assertRedirect();
+        $this->get($callback.'?Status=OK&Authority=A000000001')->assertRedirect();
+        $this->assertDatabaseCount('gym_journal',2);
+        $cmd = ['key'=>(string)Str::uuid(),'purpose'=>'wallet','amount'=>40000];
+        $this->post($path,$cmd)->assertRedirect();
+        $this->post($path,$cmd)->assertRedirect();
+        $this->assertDatabaseCount('gym_journal',3);
+        $this->postJson($path,['key'=>(string)Str::uuid()]+$cmd)->assertUnprocessable();
+        $id = (string)Str::uuid();
+        $this->post($path,['key'=>$id,'purpose'=>'tuition','amount'=>60000])->assertRedirect();
+        $this->actingAsAdmin($owner)->post('/coach/studio/'.$club,['kind'=>'payment','term'=>$term,
+            'event_key'=>(string)Str::uuid(),'amount'=>10000,'memo'=>'cash'])->assertSessionHasNoErrors();
+        $this->actingAs($member)->get('/athlete/membership-payment/'.$id.'?Status=OK&Authority=A000000002')->assertRedirect();
+        $this->assertSame(300000,\App\Services\Payments\ClubLedger::balance($club,$member->id));
+        $this->get('/athlete/memberships')->assertOk()->assertSee('30,000');
+        $this->actingAsAdmin($owner)->get('/coach/studio')->assertOk()->assertViewHas('received',1000000)
+            ->assertViewHas('wallets',300000);
+    }
 }

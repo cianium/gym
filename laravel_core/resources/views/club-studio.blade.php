@@ -2,10 +2,10 @@
 @section('title','مربی و مدیریت باشگاه')
 @section('content')
 @php
-$labels=['issue'=>'ثبت عضویت','payment'=>'ثبت دریافت','refund'=>'ثبت استرداد','cancel'=>'لغو عضویت','expense'=>'ثبت هزینه','reverse'=>'برگشت هزینه'];
+$labels=['deposit'=>'شارژ آنلاین','wallet'=>'پرداخت از کیف پول','issue'=>'ثبت عضویت','payment'=>'ثبت دریافت','refund'=>'ثبت استرداد','cancel'=>'لغو عضویت','expense'=>'ثبت هزینه','reverse'=>'برگشت هزینه'];
 $filters=['active'=>'فعال','ending'=>'پایان تا ۷ روز','future'=>'آینده','expired'=>'منقضی','due'=>'بدهکار','cancelled'=>'لغوشده'];
 @endphp
-<nav><a href="/coach/athletes">برنامه‌ها و شاگردان</a><a href="/coach/schedule">جلسات و پیام‌ها</a><a href="#performance">تحلیل عملکرد</a><a href="#clubs">باشگاه‌ها</a>@if($club)<a href="#members">اشتراک‌ها</a><a href="#finance">امور مالی</a>@endif</nav>
+<nav><a href="/coach/team">تیم، حضور و تغذیه</a><a href="/coach/athletes">برنامه‌ها و شاگردان</a><a href="/coach/schedule">جلسات و پیام‌ها</a><a href="#performance">تحلیل عملکرد</a><a href="#clubs">باشگاه‌ها</a>@if($club)<a href="#members">اشتراک‌ها</a><a href="#finance">امور مالی</a>@endif</nav>
 @include('club-performance')
 <section id="clubs">
 <h2>باشگاه‌ها و شعب</h2>
@@ -58,7 +58,7 @@ $filters=['active'=>'فعال','ending'=>'پایان تا ۷ روز','future'=>'
 <h2>امور مالی · {{ $club->name }}</h2>
 <p>تمام دوره‌ها · تومان · مستقل از سفارش‌های فروشگاه</p>
 <div class="tiles">
-@foreach(['شهریهٔ صادرشده'=>$billed,'دریافت خالص'=>$received,'مطالبات'=>$billed-$received,'هزینهٔ خالص'=>$expenses,'خالص جریان نقدی'=>$received-$expenses] as $label=>$value)
+@foreach(['شهریهٔ صادرشده'=>$billed,'دریافت خالص'=>$received,'مطالبات'=>$billed-$received,'هزینهٔ خالص'=>$expenses,'اعتبار کیف پول‌ها'=>$wallets,'خالص جریان نقدی'=>$received+$wallets-$expenses] as $label=>$value)
 <div>{{ $label }}<strong><bdi>{{ number_format(intdiv($value,10)) }}</bdi></strong></div>
 @endforeach
 </div>
@@ -84,7 +84,7 @@ $filters=['active'=>'فعال','ending'=>'پایان تا ۷ روز','future'=>'
 <bdi>#{{ $entry->id }}</bdi> · {{ $labels[$entry->kind] }} · {{ number_format(intdiv($entry->amount_irr,10)) }} تومان
 @if($entry->term_id) · اشتراک {{ $entry->term_id }} @endif
 @if($entry->reversal_of) · سند اصلی {{ $entry->reversal_of }} @endif
-<p>{{ $entry->memo }} · <bdi>{{ $entry->created_at }}</bdi> · مدیر {{ $entry->actor_id }}</p>
+<p>{{ $entry->memo }} · <bdi>{{ $entry->created_at }}</bdi> · کاربر {{ $entry->actor_id }}</p>
 @if($entry->kind==='expense' && !$reversed->contains($entry->id))
 <details><summary>برگشت این هزینه</summary><form method="post" action="/coach/studio/{{ $club->id }}" class="fields">
 <input type="hidden" name="expense" value="{{ $entry->id }}">

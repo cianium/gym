@@ -18,20 +18,19 @@ final class ApplySecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         // Do not weaken explicit no-referrer on private downloads and other sensitive responses.
         if (! $response->headers->has('Referrer-Policy')) {
-            $response->headers->set('Referrer-Policy', $request->is('api/v1/downloads/*', 'api/v1/orders/*', 'api/orders/*', 'api/v1/customer/*', 'api/v1/payments/*')
+            $response->headers->set('Referrer-Policy', $request->is('api/v1/downloads/*', 'api/v1/orders/*', 'api/orders/*', 'api/v1/customer/*', 'api/v1/payments/*', 'athlete/membership-payment/*')
                 ? 'no-referrer' : 'strict-origin-when-cross-origin');
         }
         $response->headers->set('X-Frame-Options', 'DENY');
-        // QR scanning belongs to the public SPA. Allow camera permission only
-        // for same-origin public documents, never for API or dedicated portals.
+        // Allow the same-origin team scanner on the authenticated attendance page.
         $publicDocument = $request->is('/', 'profile', 'shop', 'explore', 'contact', 'product/*', 'products/*', 'posts/*');
-        $response->headers->set('Permissions-Policy', $publicDocument
+        $response->headers->set('Permissions-Policy', ($publicDocument || ($request->is('coach/team') && $response->isSuccessful()))
             ? 'camera=(self), microphone=(), geolocation=()'
             : 'camera=(), microphone=(), geolocation=()');
         // The bootstrap endpoint can contain private admin data depending on the
         // session. Never let shared proxies or browsers retain a personalized copy.
         // Apply the same policy to order, authentication and installer APIs.
-        if ($request->is('admin', 'admin/*', 'coach/athletes', 'coach/schedule', 'coach/exercises', 'coach/studio', 'coach/studio/*', 'athlete', 'athlete/*', 'account', 'payment/result', 'api/v1/bootstrap')
+        if ($request->is('admin', 'admin/*', 'coach/athletes', 'coach/schedule', 'coach/exercises', 'coach/team', 'coach/team/*', 'coach/studio', 'coach/studio/*', 'athlete', 'athlete/*', 'account', 'payment/result', 'api/v1/bootstrap')
             || $request->is('api/v1/admin/*')
             || $request->is('api/v1/auth/*')
             || $request->is('api/v1/athlete/*')
@@ -48,7 +47,7 @@ final class ApplySecurityHeaders
             $response->headers->set('Pragma', 'no-cache');
             $response->headers->set('Expires', '0');
         }
-        if ($request->is('admin', 'admin/*', 'install', 'install/*', 'athlete', 'athlete/*', 'coach/athletes', 'coach/schedule', 'coach/exercises', 'coach/studio', 'coach/studio/*', 'account', 'account/*', 'cart', 'checkout', 'payment/*', 'order/*', 'orders/*', 'api/*')) {
+        if ($request->is('admin', 'admin/*', 'install', 'install/*', 'athlete', 'athlete/*', 'coach/athletes', 'coach/schedule', 'coach/exercises', 'coach/team', 'coach/team/*', 'coach/studio', 'coach/studio/*', 'account', 'account/*', 'cart', 'checkout', 'payment/*', 'order/*', 'orders/*', 'api/*')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
             $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
         }

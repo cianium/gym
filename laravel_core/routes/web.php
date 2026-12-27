@@ -7,6 +7,8 @@ use App\Http\Controllers\WebEntryController;
 use App\Http\Controllers\Api\V1\ExerciseCatalogController;
 use App\Services\Auth\AdminAccess;
 use App\Http\Controllers\ClubStudioController;
+use App\Http\Controllers\ClubTeamController;
+use App\Http\Controllers\ClubMoneyController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +35,17 @@ Route::get('/admin', function (Request $request, WebEntryController $entry) {
         ? $entry->show($request)
         : redirect('/admin/login');
 });
+Route::get('/athlete/membership-payment/{id}', [ClubMoneyController::class,'callback'])->whereUuid('id')->middleware('throttle:30,1');
+Route::middleware(['athlete.auth','throttle:40,1'])->group(function () {
+    Route::post('/athlete/memberships/{term}/pass', [ClubTeamController::class,'pass']);
+    Route::post('/athlete/memberships/{term}/pay', [ClubMoneyController::class,'pay']);
+    Route::post('/athlete/membership-payment/{id}/retry', [ClubMoneyController::class,'retry'])->whereUuid('id');
+});
+Route::get('/coach/team', [ClubTeamController::class,'index']);
+Route::post('/coach/team/{club}', [ClubTeamController::class,'manage'])->middleware(['admin.auth','throttle:30,1']);
+Route::post('/coach/team/{club}/visit', [ClubTeamController::class,'visit'])->middleware('throttle:30,1');
+Route::post('/coach/team/{club}/meal', [ClubTeamController::class,'meal'])->middleware('throttle:30,1');
+
 Route::get('/athlete/memberships', [ClubStudioController::class, 'mine'])->middleware('athlete.auth');
 Route::middleware('admin.auth')->group(function () {
     Route::get('/coach/studio', [ClubStudioController::class, 'index'])->name('club.studio');
