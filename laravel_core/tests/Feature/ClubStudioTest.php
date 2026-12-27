@@ -124,6 +124,10 @@ final class ClubStudioTest extends TestCase
         $visit = DB::table('gym_visits')->first()->id;
         $this->post($team.'/visit',['mode'=>'out','visit'=>$visit])->assertSessionHasNoErrors();
         $this->assertNotNull(DB::table('gym_visits')->first()->left_at);
+        $stale = $this->actingAs($member)->post('/athlete/memberships/'.$term.'/pass')->assertOk()->viewData('code');
+        $this->travel(91)->seconds();
+        $this->actingAs($other)->postJson($team.'/visit',['mode'=>'in','code'=>$stale])->assertUnprocessable();
+        $this->travelBack();
         $meal = ['term'=>$term,'day'=>today()->toDateString(),'title'=>'MealABC','meals'=>['lunch'=>'Test lunch']];
         $this->postJson($team.'/meal',['mode'=>'draft']+$meal)->assertForbidden();
         $this->actingAsAdmin($owner)->post($team,['user_id'=>$other->id,'nutrition'=>1])->assertSessionHasNoErrors();
@@ -140,7 +144,7 @@ final class ClubStudioTest extends TestCase
     public function test_verified_wallet_payment_and_late_bank_return(): void
     {
         [$owner,$member,$club,$term] = $this->termFixture();
-        config(['services.zarinpal.merchant_id'=>str_repeat('x',36)]);
+        config(['services.zarinpal.sandbox'=>false,'services.zarinpal.merchant_id'=>str_repeat('x',36)]);
         $this->app->forgetInstance(\App\Services\Payments\PaymentService::class);
         $this->app->forgetInstance(\App\Services\Payments\ZarinpalGateway::class);
         $http = \Illuminate\Support\Facades\Http::class;

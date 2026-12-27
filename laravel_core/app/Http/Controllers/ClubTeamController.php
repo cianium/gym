@@ -34,7 +34,7 @@ final class ClubTeamController
         $id = $this->actor($r);
         $r->validate(['club'=>['nullable','integer','min:1']]);
         $clubs = DB::table('gym_clubs')->where('owner_id',$id)->orWhereIn('id',
-            DB::table('gym_team')->where('user_id',$id)->where(fn($q)=>$q->where('attendance',1)->orWhere('nutrition',1)))
+            DB::table('gym_team')->select('club_id')->where('user_id',$id)->where(fn($q)=>$q->where('attendance',1)->orWhere('nutrition',1)))
             ->orderBy('name')->get();
         $club = $r->filled('club') ? $clubs->firstWhere('id',(int)$r->club) : $clubs->first();
         abort_unless($club,403);

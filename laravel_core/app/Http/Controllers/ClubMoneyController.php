@@ -26,6 +26,7 @@ final class ClubMoneyController
         $club = DB::table('gym_terms')->where('athlete_id',$user->id)->where('id',$term)->value('club_id');
         abort_unless($club,404);
         $gateway = $payments->driver('zarinpal');
+        if ($v['purpose']!=='wallet' && config('services.zarinpal.sandbox')) return $this->result('در حالت آزمایشی پرداخت واقعی غیرفعال است.');
         if ($v['purpose']!=='wallet' && !$gateway->isConfigured()) return $this->result('درگاه زرین‌پال پیکربندی نشده است.');
         $amount = (int)$v['amount']*10;
         $id = $v['key'];
@@ -84,6 +85,7 @@ final class ClubMoneyController
     private function verify(object $payment, PaymentService $payments)
     {
         if ($payment->status==='paid') return $this->result('پرداخت قبلاً تأیید شده است.');
+        if (config('services.zarinpal.sandbox')) return $this->result('استعلام بانکی در حالت آزمایشی غیرفعال است.');
         $term = DB::table('gym_terms')->find($payment->term_id);
         try {
             $result = $payments->driver('zarinpal')->verifyCallback(intdiv($payment->amount_irr,10),

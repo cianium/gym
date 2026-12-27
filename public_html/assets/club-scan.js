@@ -2,8 +2,14 @@
   const button = document.getElementById('scan');
   const video = document.getElementById('preview');
   const message = document.getElementById('scan-info');
+  const input = document.getElementById('passcode');
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/[۰-۹٠-٩]/g, c => String(c.charCodeAt(0) & 15)).replace(/[\s-]/g,'');
+  });
+  let generation = 0;
   let active = false;
   function stop() {
+    ++generation;
     active = false;
     video.srcObject?.getTracks().forEach(track => track.stop());
     video.srcObject = null;
@@ -18,13 +24,14 @@
       message.textContent = 'این مرورگر اسکن را پشتیبانی نمی‌کند. کد عددی را وارد کنید.';
       return;
     }
+    const session = ++generation;
     active = true;
     button.textContent = 'توقف دوربین';
     message.textContent = 'کد را مقابل دوربین بگیرید.';
     try {
       const reader = new BarcodeDetector({formats:['qr_code']});
       const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
-      if (!active) { stream.getTracks().forEach(track=>track.stop()); return; }
+      if (session !== generation || !active) { stream.getTracks().forEach(track=>track.stop()); return; }
       video.srcObject = stream;
       video.hidden = false;
       await video.play();
@@ -41,6 +48,7 @@
         await new Promise(resolve => setTimeout(resolve,200));
       }
     } catch {
+      if (session !== generation) return;
       stop();
       message.textContent = 'دوربین در دسترس نیست. از کد عددی استفاده کنید.';
     }

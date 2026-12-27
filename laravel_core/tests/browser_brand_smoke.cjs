@@ -58,6 +58,7 @@ const routes=[
  }
  await checkExerciseMap(browser);
  await checkWorkout(browser);
+ await checkClubScan(browser);
  }finally{await browser.close();fs.writeFileSync('browser-qa/results.json',JSON.stringify(results,null,2));}
  console.log(JSON.stringify(results,null,2));
  assert.ok(results.length===33&&results.every(r=>r.ok),'One or more browser preview checks failed');
@@ -149,5 +150,36 @@ async function checkWorkout(browser) {
    await page.locator('#workout-chart select').last().selectOption('volume');
    assert.equal(await bar.evaluate(node=>node.value),340);
    assert.deepEqual(errors,[]);
+ } finally { await page.close(); }
+}
+
+async function checkClubScan(browser) {
+ const page=await browser.newPage({viewport:{width:360,height:800}});
+ try {
+   const markup=fs.readFileSync('laravel_core/resources/views/club-team.blade.php','utf8');
+   await page.setContent(markup.slice(markup.indexOf('<label>کد ۱۲'),markup.indexOf('</form>',markup.indexOf('<label>کد ۱۲'))));
+   await page.evaluate(()=>{
+     window.BarcodeDetector=undefined;
+     Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>({
+       getTracks:()=>[{stop(){ window.stopped=true; }}]
+     })}});
+     const preview=document.getElementById('preview');
+     Object.defineProperty(preview,'srcObject',{value:null,writable:true});
+     preview.play=async()=>{};
+   });
+   await page.addScriptTag({path:'public_html/assets/club-scan.js'});
+   await page.click('#scan');
+   assert.match(await page.textContent('#scan-info'),/کد عددی/);
+   await page.fill('#passcode','۱۲۳۴۵۶ ٧٨٩٠١٢');
+   assert.equal(await page.inputValue('#passcode'),'123456789012');
+   await page.evaluate(()=>{
+     window.BarcodeDetector=class {
+       async detect(){return [{rawValue:'ignore'},{rawValue:'987654321012'}];}
+     };
+   });
+   await page.click('#scan');
+   await page.waitForFunction(()=>window.stopped===true,null,{timeout:3000});
+   assert.equal(await page.inputValue('#passcode'),'987654321012');
+   assert.ok(await page.isHidden('#preview'));
  } finally { await page.close(); }
 }
