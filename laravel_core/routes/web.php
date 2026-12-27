@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\MediaController;
 use App\Http\Controllers\WebEntryController;
 use App\Http\Controllers\Api\V1\ExerciseCatalogController;
 use App\Services\Auth\AdminAccess;
+use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\ClubStudioController;
 use App\Http\Controllers\ClubTeamController;
 use App\Http\Controllers\ClubMoneyController;
@@ -40,6 +41,15 @@ Route::middleware(['athlete.auth','throttle:40,1'])->group(function () {
     Route::post('/athlete/memberships/{term}/pass', [ClubTeamController::class,'pass']);
     Route::post('/athlete/memberships/{term}/pay', [ClubMoneyController::class,'pay']);
     Route::post('/athlete/membership-payment/{id}/retry', [ClubMoneyController::class,'retry'])->whereUuid('id');
+});
+Route::get('/club-logo/{key}',[PlatformController::class,'logo'])->whereUuid('key');
+Route::get('/notifications',[PlatformController::class,'inbox']);
+Route::post('/notifications',[PlatformController::class,'preferences'])->middleware('throttle:60,1');
+Route::middleware(['admin.auth','throttle:60,1'])->group(function () {
+    Route::get('/admin/platform',[PlatformController::class,'index']);
+    Route::post('/admin/platform/clubs/{club}',[PlatformController::class,'update'])->whereNumber('club');
+    Route::post('/admin/platform/sms/{id}',[PlatformController::class,'queue'])->whereNumber('id');
+    Route::post('/coach/studio/{club}/brand',[PlatformController::class,'brand'])->whereNumber('club');
 });
 Route::get('/coach/team', [ClubTeamController::class,'index']);
 Route::post('/coach/team/{club}', [ClubTeamController::class,'manage'])->middleware(['admin.auth','throttle:30,1']);

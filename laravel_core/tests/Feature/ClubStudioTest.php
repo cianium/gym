@@ -182,4 +182,73 @@ final class ClubStudioTest extends TestCase
         $this->actingAsAdmin($owner)->get('/coach/studio')->assertOk()->assertViewHas('received',1000000)
             ->assertViewHas('wallets',300000);
     }
+
+    public function test_super_admin_license_guards_and_branding(): void
+    {
+        [$owner,$member,$club,$term] = $this->termFixture();
+        $root = $this->person('admin',5);
+        config(['services.gym_platform.admins'=>[(string)$root->id]]);
+        $path = '/admin/platform';
+        $this->get($path)->assertForbidden();
+        $this->actingAs($root)->get($path)->assertUnauthorized();
+        $this->actingAsAdmin($root)->get($path)->assertOk()->assertSee('First');
+        $url = $path.'/clubs/'.$club;
+        $act = fn($action,$revision,$extra=[])=>$this->postJson($url,$extra+compact('action','revision')+[
+            'key'=>(string)Str::uuid(),'reason'=>'tested',
+        ]);
+        $act('activate',0,['until'=>today()->addDays(2)->toDateString()])->assertRedirect();
+        $act('extend',0,['days'=>10])->assertUnprocessable();
+        $act('extend',1,['days'=>10])->assertRedirect();
+        $this->assertDatabaseHas('gym_clubs',['id'=>$club,'license_until'=>today()->addDays(12)->toDateString()]);
+        $act('suspend',2)->assertRedirect();
+        $this->assertDatabaseCount('gym_audit',3);
+        $this->actingAs($member)->postJson('/athlete/memberships/'.$term.'/pass')->assertUnprocessable();
+        $this->actingAsAdmin($owner)->postJson('/coach/studio/'.$club,[
+            'kind'=>'payment','term'=>$term,'amount'=>1,'memo'=>'test','event_key'=>(string)Str::uuid()
+        ])->assertUnprocessable();
+        $this->get('/notifications')->assertOk()->assertSee('تغییر لایسنس');
+        $this->post('/notifications',['action'=>'all'])->assertRedirect();
+        $this->actingAsAdmin($root);
+        $act('activate',3,['until'=>today()->toDateString()])->assertRedirect();
+        $this->get($path.'?state=active')->assertOk()->assertSee('تاریخچه تغییرات');
+        $brand = '/coach/studio/'.$club.'/brand';
+        $this->postJson($brand,['accent'=>'#339911'])->assertNotFound();
+        $this->actingAsAdmin($owner)->postJson($brand,['accent'=>'invalid'])->assertUnprocessable();
+        $logo = \Illuminate\Http\UploadedFile::fake()->image('logo.png',80,80);
+        $this->post($brand,['brand_name'=>'StudioOne','accent'=>'#aa11bb','logo'=>$logo])->assertSessionHasNoErrors();
+        $key = DB::table('gym_clubs')->where('id',$club)->value('logo_key');
+        $this->get('/club-logo/'.$key)->assertOk()->assertHeader('Content-Type','image/png');
+        $this->actingAs($member)->get('/athlete/memberships')->assertOk()->assertSee('StudioOne');
+        $this->get('/notifications')->assertOk()->assertDontSee('تغییر لایسنس');
+        $this->travel(2)->days();
+        $this->postJson('/athlete/memberships/'.$term.'/pass')->assertUnprocessable();
+        $this->travelBack();
+    }
+
+    public function test_notice_consent_deduplication_and_ambiguous_sms(): void
+    {
+        [$owner,$member,$club,$term] = $this->termFixture();
+        $notices = \App\Services\Notifications\ClubNotices::class;
+        config(['services.gym_platform.sms_enabled'=>true,'services.gym_platform.body_id'=>123,
+            'services.gym_platform.token'=>'fixture']);
+        $this->actingAs($member)->post('/notifications',['action'=>'enable'])->assertSessionHasNoErrors();
+        $http = \Illuminate\Support\Facades\Http::class;
+        $http::preventStrayRequests();
+        $http::fake(['*/shared/fixture'=>$http::sequence()->push(['recId'=>99])->push([],503)]);
+        foreach (['test1','test1','test2'] as $key) $notices::add($club,$member->id,$key,'notice','private');
+        $notices::dispatch();
+        $notices::dispatch();
+        $this->assertDatabaseHas('gym_inbox',['event_key'=>'test1','sms'=>'accepted','receipt'=>'99']);
+        $this->assertDatabaseHas('gym_inbox',['event_key'=>'test2','sms'=>'unknown']);
+        $notices::add($club,$member->id,'test3','notice','private');
+        $this->post('/notifications',['action'=>'disable'])->assertRedirect();
+        $notices::dispatch();
+        $http::assertSentCount(2);
+        $this->assertDatabaseHas('gym_inbox',['event_key'=>'test3','sms'=>'cancelled']);
+        $this->travel(25)->days();
+        $notices::reminders();
+        $notices::reminders();
+        $this->assertSame(1,DB::table('gym_inbox')->where('event_key','term-end:'.$term)->count());
+        $this->travelBack();
+    }
 }

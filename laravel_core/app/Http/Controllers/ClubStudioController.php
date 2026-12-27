@@ -7,6 +7,8 @@ namespace App\Http\Controllers;
 use App\Services\Training\CoachPerformance;
 use App\Services\Payments\ClubLedger;
 use Illuminate\Http\Request;
+use App\Services\ClubPlatform;
+use App\Services\Notifications\ClubNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +31,7 @@ final class ClubStudioController
             ->join('gym_clubs as c','c.id','=','t.club_id')
             ->when($club, fn ($q) => $q->where('t.club_id',$club))
             ->when($athlete, fn ($q) => $q->where('t.athlete_id',$athlete))
-            ->select('t.*','u.name as member','c.name as club_name','c.address')
+            ->select('t.*','u.name as member','c.name as club_name','c.address','c.logo_key','c.brand_name','c.accent','c.license_state','c.license_until')
             ->selectSub($paid,'paid')->orderByDesc('t.starts_on')->orderByDesc('t.id');
     }
 
@@ -132,6 +134,7 @@ final class ClubStudioController
             abort_unless($query->exists(),404);
             $query->update($v);
         } else {
+            $v['license_state'] = config('services.gym_platform.admins') ? 'pending' : 'legacy';
             $id = DB::table('gym_clubs')->insertGetId($v + ['owner_id'=>$owner,'created_at'=>now()]);
         }
         return redirect()->route('club.studio',['club'=>$id])->with('notice','مشخصات باشگاه ذخیره شد.');
@@ -162,6 +165,7 @@ final class ClubStudioController
             $events = DB::table('gym_journal')->where('club_id',$club);
             if ((clone $events)->where('event_key',$v['event_key'])->exists()) return;
             $kind = $v['kind'];
+            if (in_array($kind,['issue','payment','expense'],true)) ClubPlatform::requireActive($club);
             $amount = (int)($v['amount'] ?? 0) * 10;
             $termId = $reversal = null;
             $terms = DB::table('gym_terms')->where('club_id',$club);
@@ -194,6 +198,12 @@ final class ClubStudioController
                     $amount = $term->fee_irr;
                     $terms->where('id',$termId)->update(['cancelled_at'=>now(),'updated_at'=>now()]);
                 }
+            }
+            if ($termId) {
+                $recipient = $kind==='issue' ? $v['athlete_id'] : $term->athlete_id;
+                $topic = ['issue'=>'ثبت عضویت','payment'=>'ثبت شهریه','refund'=>'استرداد شهریه','cancel'=>'لغو عضویت'][$kind];
+                ClubNotices::add($club,(int)$recipient,'journal:'.$club.':'.$v['event_key'],$topic,
+                    $topic.' · اشتراک شماره '.$termId.' · '.number_format(intdiv($amount,10)).' تومان');
             }
             [$debit,$credit] = self::ACCOUNTS[$kind];
             DB::table('gym_journal')->insert([

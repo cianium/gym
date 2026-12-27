@@ -22,6 +22,20 @@ $filters=['active'=>'فعال','ending'=>'پایان تا ۷ روز','future'=>'
 @endforeach
 </section>
 @if($club)
+<section>
+@include('club-identity',['brand'=>$club])
+<p>لایسنس · {{ \App\Services\ClubPlatform::LABELS[\App\Services\ClubPlatform::state($club)] }} · {{ $club->license_until ?? 'بدون تاریخ' }}</p>
+<details><summary>هویت بصری این باشگاه</summary>
+<form method="post" class="fields" action="/coach/studio/{{ $club->id }}/brand" enctype="multipart/form-data">
+@csrf
+<label>نام نمایشی<input name="brand_name" maxlength="100" value="{{ $club->brand_name }}"></label>
+<label>رنگ شاخص<input type="color" name="accent" value="{{ $club->accent }}"></label>
+<label>لوگو تا ۵۱۲ کیلوبایت<input type="file" accept="image/png,image/jpeg,image/webp" name="logo"></label>
+@if($club->logo_key)<label><input type="checkbox" name="remove" value="1"> پاک کردن لوگو</label>@endif
+<button>ذخیرهٔ هویت بصری</button>
+</form>
+</details>
+</section>
 <section id="members">
 <h2>{{ $club->name }} · اشتراک‌ها</h2>
 <p>{{ $club->address }} · {{ $counts['active'] }} فعال · {{ $counts['ending'] }} در آستانهٔ پایان</p>

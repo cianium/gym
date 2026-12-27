@@ -12,7 +12,9 @@
 </form>
 @endforeach
 @forelse($terms as $term)
-<section><h2>{{ $term->club_name }}</h2><p>{{ $term->address }}</p>
+<section>
+@include('club-identity',['brand'=>$term])
+<p>{{ $term->address }}</p>
 @include('club-term')
 @php
 $credit = $wallets[$term->club_id];
@@ -20,6 +22,7 @@ $due = $term->fee_irr - (int)$term->paid;
 @endphp
 <strong>اعتبار این باشگاه · {{ number_format(intdiv($credit,10)) }} تومان</strong>
 @if(!$term->cancelled_at)
+@if(in_array(\App\Services\ClubPlatform::state($term),['legacy','active'],true))
 @if($term->starts_on<=today()->toDateString() && $term->ends_on>=today()->toDateString())
 <form action="/athlete/memberships/{{ $term->id }}/pass" method="post">
 @csrf
@@ -39,6 +42,7 @@ $due = $term->fee_irr - (int)$term->paid;
 @endforeach
 @else
 <p>برای پرداخت ابتدا شمارهٔ موبایل را در حساب تأیید کنید.</p>
+@endif
 @endif
 @foreach($plans->get($term->id,[]) as $plan)
 <details class="entry"><summary>{{ $plan->title }} · {{ $plan->day }}</summary>

@@ -7,6 +7,8 @@ namespace App\Http\Controllers;
 use App\Services\Payments\ClubLedger;
 use App\Services\Payments\PaymentService;
 use Illuminate\Http\Request;
+use App\Services\ClubPlatform;
+use App\Services\Notifications\ClubNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -32,6 +34,7 @@ final class ClubMoneyController
         $id = $v['key'];
         $start = DB::transaction(function () use ($club,$term,$user,$v,$id,$amount) {
             $row = ClubLedger::locked($club,$term,$user->id);
+            ClubPlatform::requireActive($club);
             if (DB::table('gym_payments')->where('id',$id)->exists() ||
                 DB::table('gym_journal')->where('club_id',$club)->where('event_key',$id)->exists()) return false;
             if ($row->cancelled_at || ($v['purpose']!=='deposit' && $amount>$row->due)) {
@@ -39,6 +42,7 @@ final class ClubMoneyController
             }
             if ($v['purpose']==='wallet') {
                 ClubLedger::write($row,'wallet',$amount,'پرداخت شهریه از اعتبار باشگاه',$id);
+                ClubNotices::add($club,$user->id,'wallet:'.$club.':'.$id,'پرداخت شهریه','از اعتبار باشگاه '.number_format(intdiv($amount,10)).' تومان کسر شد.');
                 return true;
             }
             if (DB::table('gym_payments')->where('term_id',$term)->where('purpose',$v['purpose'])
@@ -112,6 +116,8 @@ final class ClubMoneyController
             ClubLedger::write($row,'deposit',$current->amount_irr,'زرین‌پال · '.$ref);
             $allocated = $current->purpose==='tuition' ? min($row->due,$current->amount_irr) : 0;
             if ($allocated>0) ClubLedger::write($row,'wallet',$allocated,'شهریه · '.$ref);
+            ClubNotices::add($row->club_id,$row->athlete_id,'bank:'.$current->id,'تأیید پرداخت',
+                'پرداخت '.number_format(intdiv($current->amount_irr,10)).' تومان تأیید شد. سهم شهریه '.number_format(intdiv($allocated,10)).' تومان است.');
             return $allocated;
         },3);
         if ($applied===false) return $this->result('شناسهٔ مرجع تکراری است. به بررسی مدیریت نیاز دارد.');

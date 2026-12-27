@@ -69,3 +69,11 @@ Artisan::command('gym:reset-admin-authenticator {username}', function (): int {
 
     return 0;
 })->purpose('Recover a coach account after loss of its authenticator');
+
+Artisan::command('gym:club-notices {--reminders}', function (): void {
+    if (!app(InstallerService::class)->isInstalled() || !\Illuminate\Support\Facades\Schema::hasTable('gym_inbox')) return;
+    if ($this->option('reminders')) \App\Services\Notifications\ClubNotices::reminders();
+    else \App\Services\Notifications\ClubNotices::dispatch();
+});
+Schedule::command('gym:club-notices --reminders')->dailyAt('09:00')->timezone('Asia/Tehran')->withoutOverlapping();
+Schedule::command('gym:club-notices')->everyFiveMinutes()->withoutOverlapping();

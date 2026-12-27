@@ -4,7 +4,7 @@
 <nav><a href="{{ $owner ? '/coach/studio' : '/athlete' }}">بازگشت به پنل</a>
 @foreach($clubs as $choice)<a href="?club={{ $choice->id }}">{{ $choice->name }}</a>@endforeach
 </nav>
-<h2>{{ $club->name }}</h2>
+@include('club-identity',['brand'=>$club])
 @if($owner)
 <section><h2>مدیریت مربیان همکار</h2>
 <p>مربی باید حساب ورزشکار با شمارهٔ تأییدشده داشته باشد. برای قطع دسترسی، هر دو مجوز را بردارید و ذخیره کنید.</p>

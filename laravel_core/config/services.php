@@ -3,6 +3,12 @@
 declare(strict_types=1);
 
 return [
+    'gym_platform' => [
+        'admins' => array_filter(array_map('trim', explode(',', (string) env('GYM_SUPER_ADMIN_IDS',''))), 'ctype_digit'),
+        'sms_enabled' => env('GYM_CLUB_SMS_ENABLED',false),
+        'token' => env('GYM_CLUB_SMS_TOKEN'),
+        'body_id' => env('GYM_CLUB_SMS_BODY_ID'),
+    ],
     'fitness' => [
         'require_verified_checkout' => true,
         'require_idempotency_key' => true,

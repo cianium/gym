@@ -8,6 +8,8 @@ use App\Services\Auth\AdminAccess;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
 use Illuminate\Http\Request;
+use App\Services\ClubPlatform;
+use App\Services\Notifications\ClubNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -61,6 +63,7 @@ final class ClubTeamController
         $v = $r->validate(['phone'=>['required_without:user_id','string','max:20'],'user_id'=>['required_without:phone','integer'],'attendance'=>['sometimes','boolean'],'nutrition'=>['sometimes','boolean']]);
         DB::transaction(function () use ($r,$club,$v) {
             abort_unless(DB::table('gym_clubs')->where('owner_id',$r->user()->id)->lockForUpdate()->find($club),404);
+            if ($r->boolean('attendance') || $r->boolean('nutrition')) ClubPlatform::requireActive($club);
             if (isset($v['user_id'])) {
                 $existing = DB::table('gym_team')->where('club_id',$club)->where('user_id',$v['user_id']);
                 abort_unless($existing->exists(),404);
@@ -81,6 +84,7 @@ final class ClubTeamController
         $member = DB::table('gym_terms')->where('athlete_id',$r->user()->id)->whereNull('cancelled_at')
             ->where('starts_on','<=',today()->toDateString())->where('ends_on','>=',today()->toDateString())->find($term);
         abort_unless($member,404);
+        ClubPlatform::requireActive($member->club_id);
         $code = (string)random_int(100000000000,999999999999);
         $expiry = now()->addSeconds(90);
         DB::table('gym_passes')->upsert([['term_id'=>$term,'digest'=>hash('sha256',$code),'expires_at'=>$expiry]],
@@ -108,6 +112,7 @@ final class ClubTeamController
                 abort_unless($count,409);
                 return;
             }
+            ClubPlatform::requireActive($club);
             $pass = DB::table('gym_passes')->where('digest',hash('sha256',$v['code']))->where('expires_at','>',now())->lockForUpdate()->first();
             $term = $pass ? (clone $terms)->whereNull('cancelled_at')->where('starts_on','<=',today()->toDateString())
                 ->where('ends_on','>=',today()->toDateString())->find($pass->term_id) : null;
@@ -142,6 +147,7 @@ final class ClubTeamController
                 $plans->where('id',$v['plan'])->update(['published'=>false,'updated_at'=>now()]);
                 return;
             }
+            ClubPlatform::requireActive($club);
             if ($term->cancelled_at || $v['day']<$term->starts_on || $v['day']>$term->ends_on || !array_filter($v['meals'])) {
                 throw ValidationException::withMessages(['day'=>'تاریخ باید در بازهٔ عضویت باشد و دست‌کم یک وعده وارد شود.']);
             }
@@ -151,6 +157,7 @@ final class ClubTeamController
                 'meals'=>json_encode($v['meals'],JSON_THROW_ON_ERROR),'published'=>$publish,'updated_at'=>now()];
             if (!empty($v['plan'])) $plans->where('id',$v['plan'])->update($values);
             else $plans->insert($values+['created_at'=>now()]);
+            if ($publish) ClubNotices::add($club,$term->athlete_id,'meal:'.$term->id.':'.$v['day'],'برنامه تغذیه','برنامهٔ روز '.$v['day'].' در پنل عضویت شما منتشر شد.');
         },3);
         return back()->with('notice','برنامهٔ تغذیه ذخیره شد.');
     }
